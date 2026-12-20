@@ -1,0 +1,43 @@
+{
+  "planId": "jobs-api-review",
+  "goal": "评审一次 HTTP API 字段改名，给出兼容性结论和发布条件。仅分析计划内的材料，不调用工具，不修改文件或发布服务。",
+  "tasks": [
+    {
+      "taskId": "impact",
+      "role": "owner",
+      "preferredAgent": "antigravity",
+      "requires": [
+        "structured_response",
+        "reasoning"
+      ],
+      "dependsOn": [],
+      "goal": "评审 GET /v1/jobs 的响应变更。现有响应 {\"items\":[{\"job_id\":\"j42\",\"state\":\"queued\"}]}，拟改为 {\"items\":[{\"id\":\"j42\",\"state\":\"queued\"}]}。旧版 CLI 读取 row.job_id 拼接详情页 URL，监控脚本仅按 row.state 计数。两个调用方都允许未知字段，旧版 CLI 仍在使用且无法同步升级。逐一说明影响和失败方式。输出简短中文 JSON，保留接口、变更前后的字段名、两个调用方的约束和结论，供下一步使用。"
+    },
+    {
+      "taskId": "migration",
+      "role": "owner",
+      "preferredAgent": "deepseek_harness",
+      "requires": [
+        "structured_response",
+        "reasoning"
+      ],
+      "dependsOn": [
+        "impact"
+      ],
+      "goal": "根据上一步 impact 的输出设计兼容迁移方案。保留原始变更和调用方约束，列出服务端和客户端的发布顺序、兼容性测试、移除旧字段的前提与回滚办法。用简短中文 JSON 输出。若未收到上游内容，仅返回 MISSING_INPUT。"
+    },
+    {
+      "taskId": "audit",
+      "role": "owner",
+      "preferredAgent": "codex",
+      "requires": [
+        "structured_response",
+        "reasoning"
+      ],
+      "dependsOn": [
+        "migration"
+      ],
+      "goal": "独立审查上一步 migration 的方案。GET /v1/jobs 的旧版 CLI 仍依赖 job_id，监控只读取 state。核对计划是否保护旧客户端、能否回滚，以及何时可移除旧字段。分别对直接将 job_id 改名为 id 的原提案和迁移方案给出发布建议，并列出一个可执行的兼容性验收用例。只输出简短中文评审意见，不声称已执行测试。若未收到上游内容，仅返回 MISSING_INPUT。"
+    }
+  ]
+}

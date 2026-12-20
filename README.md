@@ -1,34 +1,47 @@
 # OMA Windows
 
-OMA 是一个运行在 Windows 上的[本地 MCP 服务](scripts/oma-mcp-stdio.js)。在一份 JSON 计划里写清楚 Antigravity、DeepSeek Harness 和 Codex 各做哪一步，OMA 就会调用你装好的 CLI，按依赖关系传递结果。
+**Open Multi-Agent** 通过一个本地 MCP 服务，在 Windows 上协调 Codex、Antigravity 和 DeepSeek Harness。
 
-比如这页 README，就是 Codex 通过 OMA 交给 Antigravity 起草，再由 Codex 核对、编辑和发布的。
+[快速开始](#快速开始) · [安装与配置](docs/setup.md) · [任务计划](examples/api-review.json) · [MCP 工具](#mcp-工具)
 
-单次问答，直接打开常用的 CLI 就够了。如果你每周都要在几个终端之间来回复制结果，还得检查有没有贴错版本、漏掉复核要用的数据，就值得把这套分工写成一份能反复用的计划。
+在已经接入 OMA 的编程助手里，你可以直接描述分工。
 
-## 68.33% 和 69.23%，哪个对？
+> 用 OMA 评审下面这份 API 变更。让 Antigravity 找出受影响的调用方，DeepSeek Harness 根据分析结果拟一份迁移方案，最后由 Codex 检查兼容性和回滚条件。只给评审意见，不改代码。
 
-[电压采样示例](examples/voltage.json)里，三条线路的合格率分别是 75%、50% 和 80%。直接取平均，得到 **68.33%**。但如果问的是“所有读数里有多少合格”，光看这三个百分比就答不上来。
+编程助手把分工和输入材料写成一份任务计划。OMA 校验计划，按依赖关系调用各个 CLI，把上一步的输出交给下一步。下次评审同类变更时，可以直接复用这份计划。
 
-三条线路分别有 4、4、5 条有效读数，第三条线路多了一条。要让 Codex 能独立复算，计划里特意让 DeepSeek Harness 把清洗后的读数和统计结果一起交给它。
+## 工作原理
 
-| `taskId` | `preferredAgent` | `dependsOn` | 这一步交出什么 |
-| --- | --- | --- | --- |
-| `clean` | `antigravity` | `[]` | 15 条虚构读数中，测点 `a2` 保留后来的 220，丢掉 190，再剔除离线的 `b5`，剩 13 条 |
-| `stats` | `deepseek_harness` | `["clean"]` | 按区间 [198, 235] 统计，A 线 3/4、B 线 2/4、C 线 4/5，附上各线读数 |
-| `audit` | `codex` | `["stats"]` | 复算出 (3 + 2 + 4) / 13 = 9/13，合格率为 **69.23%**。B 线最低，越界的两条是 197 和 237 |
+```mermaid
+flowchart TD
+    Client["编程助手 · MCP 客户端"] -->|提交计划| Host["OMA · 本地 MCP 服务"]
+    Host -->|进度与结果| Client
+    Host -->|进程| Codex["Codex CLI"]
+    Host -->|ACP| AGY["Antigravity CLI"]
+    Host -->|本地桥接| DSH["DeepSeek Harness"]
+```
 
-## 换一批数据，沿用同一份计划
+- **分工**　用 `preferredAgent` 指定执行者，`dependsOn` 声明前置任务。指定的智能体缺少所需能力时，校验会报错，不会自动换人。
+- **权限**　每个智能体有独立的[能力配置](agents/registry.template.json)。启用文本任务后，文件读写、命令执行和持久会话仍需单独授权。
+- **运行记录**　每次执行都有独立的 `runId`。用它查看进度、取消运行，或配合 `taskId` 取回某一步的输出。
 
-`preferredAgent` 指定谁来做，`dependsOn` 写明要等哪一步。比如 `audit` 依赖 `stats`，所以 Codex 收到的是这次统计的结果。指定的智能体缺少所需权限时，计划校验会报错，不会临时换人。
+OMA 在本机调度任务并保存运行记录。各 CLI 沿用自己的登录账号，任务内容和中间结果会发送给相应的模型服务。
 
-每次运行都有自己的 `runId`。如果两次统计结果不同，可以用各自的 `runId` 和同一个 `taskId`（比如 `clean`）调用 `oma_get_task_result` 取回两份输出，先看看输入的读数差在哪儿。
+## 接口变更评审
 
-OMA 在本机调度并记录任务，调用模型仍用各个 CLI 自己的账号。
+[示例计划](examples/api-review.json)评审一项具体改动。将 `GET /v1/jobs` 响应中的 `job_id` 改为 `id` 时，旧版 CLI 仍用 `job_id` 拼接详情页地址，而监控脚本只读取 `state`。
 
-## 先跑通本地测试
+| 任务 | 执行者 | 交付内容 |
+| --- | --- | --- |
+| `impact` | Antigravity | 逐个检查调用方，说明哪些行为会受影响 |
+| `migration` | DeepSeek Harness | 根据影响分析拟定发布顺序、旧字段移除条件和回滚方案 |
+| `audit` | Codex | 分别评审直接改名和分阶段迁移，给出发布建议与验收用例 |
 
-需要 Windows x64、PowerShell 7 和 Node.js 24.16 及以上版本。请把仓库克隆到同步盘外的普通本地目录，避开符号链接和多重硬链接。
+示例的输入都在 JSON 文件里。运行时无需读取业务仓库，也不会调用实际接口或发布服务。
+
+## 快速开始
+
+需要 Windows x64、PowerShell 7 和 Node.js 24.16 或更高版本。请在云盘同步目录外运行以下命令。
 
 ```powershell
 git clone https://github.com/sunzh815/oma-windows.git
@@ -38,71 +51,27 @@ node setup.cjs
 npm.cmd test
 ```
 
-首次运行 `node setup.cjs` 会生成本地配置、工作区和注册表，重跑不会重置授权。`npm.cmd test` 用三个模拟智能体测试调度和结果传递，不消耗模型额度。
-
-## 接入真实模型
-
-先装好并登录 Codex CLI 与 Antigravity CLI，确保能找到 `codex.exe` 和 `agy.exe`。[ACP 客户端](src/agents/integrations/antigravity/acp-client.js) 会核对 `agy.exe` 的文件指纹，需使用指定的 1.6.1 构建。账号要能用 `gemini-4-hydrogen`。登录后确认 `%USERPROFILE%\.gemini\antigravity-cli\settings.json` 和 `%USERPROFILE%\.gemini\config\config.json` 存在。
-
-安装 Python 3.12 后，在项目根目录运行下面两条命令。第一条安装 DeepSeek Harness，校验并应用仓库自带的补丁。第二条打开 CLI，登录后退出。
+测试使用真实调度器和三个模拟智能体，无需模型账号。按[安装与配置](docs/setup.md)完成 CLI 登录、启动桥接服务并启用文本任务后，就可以运行评审。
 
 ```powershell
-py -3.12 install-dsh.py
-node .\dsh-runtime\node_modules\@deepseek-ai\dsh\lib\bin.js
+# 校验计划，查看分工
+node scripts/api-review.cjs
+
+# 调用三个模型，可能消耗账号额度
+node scripts/api-review.cjs --run
 ```
 
-启动桥接服务，保持这个终端运行。服务默认使用 [deepseek-flash](harness-acp-bridge/oma-acp-model.yml)，只监听本机回环地址。
+## MCP 工具
 
-```powershell
-cd harness-acp-bridge
-.\.venv\Scripts\python.exe -m app.api
-```
+[服务入口](scripts/oma-mcp-stdio.js)通过标准输入输出与客户端通信。运行较长的计划时，可以给 `oma_run_plan` 传入 `waitForCompletion: false`，随后用返回的 `runId` 查询进度。
 
-另开一个 PowerShell 窗口，回到项目根目录。先检查桥接服务是否正常，再启用文本调度，查看示例任务的分工。
-
-```powershell
-Invoke-RestMethod http://127.0.0.1:8765/health
-node setup.cjs --enable-text
-node scripts/voltage.cjs
-```
-
-`node scripts/voltage.cjs` 只校验计划和分工。加上 `--run` 才会把输入和中间结果发给模型，可能消耗账号额度。
-
-```powershell
-node scripts/voltage.cjs --run
-```
-
-运行结束后，可以对照上表检查三个步骤的输出。
-
-## 注册到 MCP 客户端
-
-可以把 `generated/mcp.json` 里的 `oma` 条目合并到客户端配置里。如果用的是 Codex，也可以在项目根目录直接注册。已有同名服务时先核对原配置。
-
-```powershell
-codex mcp add oma -- node "$PWD\scripts\oma-mcp-stdio.js" codex-ui
-```
-
-<details>
-<summary>7 个 MCP 工具</summary>
-
-查询能力与校验计划用 `oma_get_capabilities` 和 `oma_validate_plan`。启动、查看和取消运行用 `oma_run_plan`、`oma_get_run` 和 `oma_cancel_run`。拿单步结果和产物用 `oma_get_task_result` 和 `oma_get_artifacts`。
-
-</details>
-
-## 权限与排错
-
-[能力模板](agents/registry.template.json) 为每个智能体定义了 16 项能力。初装时全部为 `NOT_VERIFIED`。`node setup.cjs --enable-text` 只把 7 项文本基础能力设为 `VERIFIED`。这里的 `VERIFIED` 表示本机已授权，模型能否正常响应还得实际跑一次。文件读写、命令执行、项目测试和持久会话仍需另行授权。
-
-Git 默认忽略本地配置和日志。不要提交账号、令牌或会话文件，也不要对外开放端口 8765。
-
-<details>
-<summary>常见排错</summary>
-
-- 遇 `ACP_READ_HOST_FILE_INVALID` 通常是目录在云盘同步中或经过符号链接、多重硬链接，重新克隆到普通本地目录。
-- Antigravity 配置变过后，先核对改动再重跑 `node setup.cjs --enable-text`。
-- OMA 默认给每个任务 90 秒。如果提前报 `HARD_TIMEOUT`，检查启动 OMA 时有没有设置 `OMA_EXECUTION_TIMEOUT_MS`（毫秒）。取消该设置并重启服务即可恢复默认值。Antigravity 文本任务上限仍是 90 秒。
-
-</details>
+| 工具 | 用途 |
+| --- | --- |
+| `oma_get_capabilities` | 查看当前可用的智能体和可调度能力 |
+| `oma_validate_plan` | 校验任务依赖、分工和所需权限 |
+| `oma_run_plan` | 提交任务计划 |
+| `oma_get_run` / `oma_cancel_run` | 查询进度或取消运行 |
+| `oma_get_task_result` / `oma_get_artifacts` | 获取单步结果或列出产物 |
 
 ## 上游项目与许可
 

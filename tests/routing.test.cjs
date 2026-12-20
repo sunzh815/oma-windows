@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const {AgentRuntimeRegistry} = require('../src/execution/runtime-registry');
 const {createApplication} = require('../scripts/oma-mcp-stdio');
 const template = require('../agents/registry.template.json');
-const plan = require('../examples/voltage.json');
+const plan = require('../examples/api-review.json');
 const {BASE} = require('../src/agents/integrations/antigravity/acp-adapter');
 
 test('fresh clone has no grants, credentials or previous verification', () => {
@@ -50,8 +50,8 @@ test('real scheduler hands each result to the next stub worker', async (t) => {
   const result = await app.callTool('oma_run_plan',{plan});
   assert.deepEqual(calls.map(([agent,task]) => [agent,task]),plan.tasks.map(t=>[t.preferredAgent,t.taskId]));
   assert.deepEqual(calls.map(call => call[3]), [90_000, 90_000, 90_000]);
-  assert.match(calls[1][2],/receipt-clean/);
-  assert.match(calls[2][2],/receipt-stats/);
+  assert.match(calls[1][2],/receipt-impact/);
+  assert.match(calls[2][2],/receipt-migration/);
   const audit = await app.callTool('oma_get_task_result',{runId:result.runId,taskId:'audit'});
   assert.equal(audit.output,'receipt-audit');
 });

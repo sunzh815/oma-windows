@@ -1,6 +1,6 @@
 'use strict';
 const {createApplication} = require('./oma-mcp-stdio');
-const plan = require('../examples/voltage.json');
+const plan = require('../examples/api-review.json');
 
 async function main() {
   const app = createApplication();
