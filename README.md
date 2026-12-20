@@ -84,7 +84,7 @@ Git 默认忽略本地配置和日志。不要提交账号、令牌或会话文�
 
 - 遇 `ACP_READ_HOST_FILE_INVALID` 通常是目录在云盘同步中或经过符号链接、多重硬链接，重新克隆到普通本地目录。
 - Antigravity 配置变过后，先核对改动再重跑 `node setup.cjs --enable-text`。
-- 长文任务报 `HARD_TIMEOUT` 时，在启动 OMA 服务前于同一个 PowerShell 里设 `$env:OMA_EXECUTION_TIMEOUT_MS='90000'`，AGY 文本任务上限 90 秒。
+- OMA 默认给每个任务 90 秒。如果提前报 `HARD_TIMEOUT`，检查启动 OMA 时有没有设置 `OMA_EXECUTION_TIMEOUT_MS`（毫秒）。取消该设置并重启服务即可恢复默认值。Antigravity 文本任务上限仍是 90 秒。
 
 </details>
 

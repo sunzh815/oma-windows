@@ -11,21 +11,21 @@
  * window without editing source or the registry:
  *
  *   configured     -> the configured value
- *   not configured -> DEFAULT_EXECUTION_TIMEOUT_MS (unchanged legacy behaviour)
+ *   not configured -> DEFAULT_EXECUTION_TIMEOUT_MS
  *
  * An invalid value fails fast instead of silently falling back, so a typo can
  * never masquerade as the default budget.
  */
 
 const EXECUTION_TIMEOUT_ENV = "OMA_EXECUTION_TIMEOUT_MS";
-const DEFAULT_EXECUTION_TIMEOUT_MS = 30_000;
+const DEFAULT_EXECUTION_TIMEOUT_MS = 90_000;
 const MIN_EXECUTION_TIMEOUT_MS = 1_000;
 const MAX_EXECUTION_TIMEOUT_MS = 300_000;
 
 /**
  * Resolve the execution timeout in milliseconds from an environment object.
  * @param env - environment mapping; defaults to `process.env`.
- * @returns the configured value, or the 30000 ms default when unset/empty.
+ * @returns the configured value, or the 90000 ms default when unset/empty.
  * @throws TypeError when the value is not an integer number of milliseconds.
  * @throws RangeError when the value falls outside the supported range.
  */

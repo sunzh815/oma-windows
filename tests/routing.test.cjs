@@ -20,7 +20,12 @@ test('fresh clone has no grants, credentials or previous verification', () => {
   }
 });
 
-test('real scheduler hands each result to the next stub worker', async () => {
+test('real scheduler hands each result to the next stub worker', async (t) => {
+  const previous = process.env.OMA_EXECUTION_TIMEOUT_MS;
+  delete process.env.OMA_EXECUTION_TIMEOUT_MS;
+  t.after(() => {
+    if (previous !== undefined) process.env.OMA_EXECUTION_TIMEOUT_MS = previous;
+  });
   const base = path.resolve(__dirname, '../work/tests');
   fs.mkdirSync(base,{recursive:true});
   const dir = fs.mkdtempSync(path.join(base,'routing-'));
@@ -31,8 +36,8 @@ test('real scheduler hands each result to the next stub worker', async () => {
   for (const agent of Object.values(registry.agents)) {
     for (const key of BASE) agent.capabilities[key].status = 'VERIFIED';
     runtimeRegistry.register({agentId:agent.id,adapter:{
-      run({prompt}, {taskId}) {
-        calls.push([agent.id,taskId,prompt]);
+      run({prompt,timeoutMs}, {taskId}) {
+        calls.push([agent.id,taskId,prompt,timeoutMs]);
         return {status:'SUCCESS',output:'receipt-'+taskId};
       }
     }});
@@ -44,6 +49,7 @@ test('real scheduler hands each result to the next stub worker', async () => {
   assert.equal(validation.valid,true);
   const result = await app.callTool('oma_run_plan',{plan});
   assert.deepEqual(calls.map(([agent,task]) => [agent,task]),plan.tasks.map(t=>[t.preferredAgent,t.taskId]));
+  assert.deepEqual(calls.map(call => call[3]), [90_000, 90_000, 90_000]);
   assert.match(calls[1][2],/receipt-clean/);
   assert.match(calls[2][2],/receipt-stats/);
   const audit = await app.callTool('oma_get_task_result',{runId:result.runId,taskId:'audit'});
