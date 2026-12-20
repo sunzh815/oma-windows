@@ -1,22 +1,12 @@
 # OMA Windows
 
-用一个 MCP 服务协调 **Antigravity、DeepSeek Harness 和 Codex**。把任务写成带依赖关系的 JSON 计划，指定每一步由谁负责，再通过同一个接口检查权限、执行计划和读取结果。
+让 Antigravity 清洗数据，交给 DeepSeek Harness 做统计，再让 Codex 复核。手动跑一遍，得在三个终端之间来回复制结果。
 
-[三智能体示例](examples/voltage.json) · [能力模板](agents/registry.template.json) · [MCP 入口](scripts/oma-mcp-stdio.js)
+OMA 是一个运行在 Windows 上的[本地 MCP 服务](scripts/oma-mcp-stdio.js)。在 [JSON 计划](examples/voltage.json)里写清每一步交给谁、依赖哪一步，OMA 就会按顺序把结果传下去。
 
-## 三个智能体怎样交接
+## 先跑通本地测试
 
-示例使用 15 条虚构的电压采样。每一步只能从上一步的输出获取所需数据，最后可以手算核对。
-
-| 步骤 | 智能体 | 工作 | 预期结果 |
-| --- | --- | --- | --- |
-| clean | Antigravity | 保留同一测点的最后一次读数，剔除离线记录 | 13 条有效记录 |
-| stats | DeepSeek Harness | 按闭区间 [198, 235] 统计合格率 | A 为 75%，B 为 50%，C 为 80% |
-| audit | Codex | 复核各组统计和加权总数 | 合格 9 条，总合格率 69.23%，B 线最低 |
-
-## 从干净目录开始
-
-使用 Windows x64、PowerShell 7 和 Node.js 24.16 或更新版本。请把项目放在普通本地目录。安全检查会拒绝经过符号链接或存在多个硬链接的部分文件。云盘同步期间遇到 `ACP_READ_HOST_FILE_INVALID`，请在同步范围外重新克隆。
+需要 Windows x64、PowerShell 7 和 Node.js 24.16 及以上版本。请把仓库克隆到同步盘外的普通本地目录，避开符号链接和多重硬链接。
 
 ```powershell
 git clone https://github.com/sunzh815/oma-windows.git
@@ -26,26 +16,27 @@ node setup.cjs
 npm.cmd test
 ```
 
-测试使用实际的 OMA 调度器和三个模拟执行端，无需模型账号。它检查任务分配和上下游数据传递，也检查目录越界、未授权命令与会话限制。
+首次运行 `node setup.cjs` 会生成本地配置、工作区和注册表，重跑不会重置授权。`npm.cmd test` 用三个模拟智能体测试调度和结果传递，不消耗模型额度。
 
 ## 接入真实模型
 
-1. 安装并登录 Codex CLI 和 Antigravity CLI。确认本机可找到 `codex.exe` 和 `agy.exe`。Antigravity 文本路径固定为 [ACP 客户端](src/agents/integrations/antigravity/acp-client.js) 所校验的 1.6.1 构建，账号需可用 `gemini-4-hydrogen`。登录后检查 `%USERPROFILE%\.gemini\antigravity-cli\settings.json` 和 `%USERPROFILE%\.gemini\config\config.json` 两个配置文件是否存在。
-2. 安装 Python 3.12，在项目根目录运行以下命令。安装器为 DeepSeek Harness 安装固定版本、核验补丁和运行文件，并创建桥接服务的虚拟环境。
+先装好并登录 Codex CLI 与 Antigravity CLI，确保能找到 `codex.exe` 和 `agy.exe`。[ACP 客户端](src/agents/integrations/antigravity/acp-client.js) 会核对 `agy.exe` 的文件指纹，需使用指定的 1.6.1 构建。账号要能用 `gemini-4-hydrogen`。登录后确认 `%USERPROFILE%\.gemini\antigravity-cli\settings.json` 和 `%USERPROFILE%\.gemini\config\config.json` 存在。
+
+安装 Python 3.12 后，在项目根目录运行下面两条命令。第一条安装 DeepSeek Harness，校验并应用仓库自带的补丁。第二条打开 CLI，登录后退出。
 
 ```powershell
 py -3.12 install-dsh.py
 node .\dsh-runtime\node_modules\@deepseek-ai\dsh\lib\bin.js
 ```
 
-在 DeepSeek Harness 里登录自己的账号，退出后启动桥接服务。默认使用 [deepseek-flash](harness-acp-bridge/oma-acp-model.yml)。请保持下面的终端运行，并让服务只监听本机回环地址。
+启动桥接服务，保持这个终端运行。服务默认使用 [deepseek-flash](harness-acp-bridge/oma-acp-model.yml)，只监听本机回环地址。
 
 ```powershell
 cd harness-acp-bridge
 .\.venv\Scripts\python.exe -m app.api
 ```
 
-3. 在另一个终端回到项目根目录，检查本机桥接状态。确认信任当前 CLI 和配置后，为本地注册表启用基础文本调度。
+另开一个 PowerShell 窗口，回到项目根目录。先检查桥接服务是否正常，再启用文本调度，查看示例任务的分工。
 
 ```powershell
 Invoke-RestMethod http://127.0.0.1:8765/health
@@ -53,35 +44,50 @@ node setup.cjs --enable-text
 node scripts/voltage.cjs
 ```
 
-最后一条命令只校验计划和固定分工。加上 `--run` 才会将示例输入和中间结果发送给相应模型，可能消耗账号额度。
+`node scripts/voltage.cjs` 只校验计划和分工。加上 `--run` 才会把输入和中间结果发给模型，可能消耗账号额度。
 
 ```powershell
 node scripts/voltage.cjs --run
 ```
 
-## 在 MCP 客户端中使用
+示例里有 15 条虚构的电压读数。A 线的 `a2` 测了两次，只留后一次的 `220`，丢掉 `190`。B 线的 `b5` 是 `offline`，也要去掉。这样就能对上第一步的 13 条记录。
 
-将 `generated/mcp.json` 中的 `oma` 条目合并到支持该格式的客户端。也可以在项目根目录执行下面的命令，将服务注册到 Codex。已有同名服务时请先检查原配置。
+| 步骤 | 智能体 | 分工 | 核对结果 |
+| --- | --- | --- | --- |
+| clean | Antigravity | 保留同测点最后读数，剔除离线项 | 13 条有效记录 |
+| stats | DeepSeek Harness | 按闭区间 [198, 235] 统计合格率 | A 75%，B 50%，C 80% |
+| audit | Codex | 复核各组统计和加权总数 | 合格 9 条，总合格率 69.23%，B 线最低 |
+
+## 注册到 MCP 客户端
+
+可以把 `generated/mcp.json` 里的 `oma` 条目合并到客户端配置里。如果用的是 Codex，也可以在项目根目录直接注册。已有同名服务时先核对原配置。
 
 ```powershell
 codex mcp add oma -- node "$PWD\scripts\oma-mcp-stdio.js" codex-ui
 ```
 
-| 用途 | MCP 工具 |
-| --- | --- |
-| 查询可调度能力与权限范围 | `oma_get_capabilities` |
-| 校验计划和分工 | `oma_validate_plan` |
-| 执行计划 | `oma_run_plan` |
-| 查看进度或取消 | `oma_get_run`、`oma_cancel_run` |
-| 获取单步结果或产物 | `oma_get_task_result`、`oma_get_artifacts` |
+<details>
+<summary>7 个 MCP 工具</summary>
 
-## 权限与本地数据
+查询能力与校验计划用 `oma_get_capabilities` 和 `oma_validate_plan`。启动、查看和取消运行用 `oma_run_plan`、`oma_get_run` 和 `oma_cancel_run`。拿单步结果和产物用 `oma_get_task_result` 和 `oma_get_artifacts`。
 
-- 每个智能体有 16 项能力定义。初始状态全部为 `NOT_VERIFIED`。显式使用 `--enable-text` 后，注册表用 `VERIFIED` 标记 7 项基础文本调度权限。这表示本机操作者同意启用，实际可用性还取决于运行环境、账号和模型。安装脚本不生成实测证据。
-- 文件读写、命令、项目测试和持久会话等操作仍需单独验证与授权。仓库不分发原机器的授权记录，也不提供一键启用全部能力的脚本。
-- 本地注册表、桥接配置、工作区、运行记录和日志默认由 Git 忽略。提交改动前应检查暂存区。Antigravity 配置变化后，先核对变化，再重新执行 `node setup.cjs --enable-text`。
-- 桥接服务按本机使用设计。请勿将端口 8765 暴露给其他设备，也请勿将账号、令牌或会话文件放入仓库。
+</details>
 
-## 上游项目
+## 权限与排错
 
-本仓库提供 Windows 集成与调度代码。安装时从 npm 获取 [Open Multi-Agent Core 1.19.0](https://github.com/open-multi-agent/open-multi-agent) 和 [DeepSeek Harness 0.2.2-rc.5](https://github.com/deepseek-ai/deepseek-harness)。DeepSeek 回执补丁见 [dsh-runtime](dsh-runtime/)。第三方许可见 [Open Multi-Agent](notices/Open-Multi-Agent-MIT.txt) 和 [DeepSeek](notices/DeepSeek-MIT.txt)。这些许可各自适用于对应的上游代码。
+[能力模板](agents/registry.template.json) 为每个智能体定义了 16 项能力。初装时全部为 `NOT_VERIFIED`。`node setup.cjs --enable-text` 只把 7 项文本基础能力设为 `VERIFIED`。这里的 `VERIFIED` 表示本机已授权，模型能否正常响应还得实际跑一次。文件读写、命令执行、项目测试和持久会话仍需另行授权。
+
+Git 默认忽略本地配置和日志。不要提交账号、令牌或会话文件，也不要对外开放端口 8765。
+
+<details>
+<summary>常见排错</summary>
+
+- 遇 `ACP_READ_HOST_FILE_INVALID` 通常是目录在云盘同步中或经过符号链接、多重硬链接，重新克隆到普通本地目录。
+- Antigravity 配置变过后，先核对改动再重跑 `node setup.cjs --enable-text`。
+- 长文任务报 `HARD_TIMEOUT` 时，在启动 OMA 服务前于同一个 PowerShell 里设 `$env:OMA_EXECUTION_TIMEOUT_MS='90000'`，AGY 文本任务上限 90 秒。
+
+</details>
+
+## 上游项目与许可
+
+本仓库提供 Windows 集成与调度代码，安装时从 npm 拉取 [Open Multi-Agent Core 1.19.0](https://github.com/open-multi-agent/open-multi-agent) 和 [DeepSeek Harness 0.2.2-rc.5](https://github.com/deepseek-ai/deepseek-harness)。补丁见 [dsh-runtime](dsh-runtime/)。第三方许可见 [Open-Multi-Agent-MIT.txt](notices/Open-Multi-Agent-MIT.txt) 和 [DeepSeek-MIT.txt](notices/DeepSeek-MIT.txt)。
