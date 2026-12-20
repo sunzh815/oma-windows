@@ -1,0 +1,17 @@
+{
+  "name": "oma-windows",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Windows MCP coordinator for Codex, DeepSeek Harness and Antigravity",
+  "engines": {
+    "node": ">=24.16.0"
+  },
+  "scripts": {
+    "setup": "node setup.cjs",
+    "test": "node --test scripts/desktop-scope.test.cjs tests/*.test.cjs",
+    "start": "node scripts/oma-mcp-stdio.js codex-ui"
+  },
+  "dependencies": {
+    "@open-multi-agent/core": "1.19.0"
+  }
+}

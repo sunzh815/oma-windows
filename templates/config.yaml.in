@@ -1,0 +1,22 @@
+bridge:
+  server_command:
+    - "{{NODE}}"
+    - "{{DSH}}/node_modules/@deepseek-ai/dsh/lib/bin.js"
+    - --profile
+    - acp
+    - --patch
+    - "{{BRIDGE}}/oma-acp-model.yml"
+  runtime_manifest: "{{DSH}}/runtime-manifest.json"
+  launch_cwd: "{{BRIDGE}}"
+  managed_workspace_root: "{{ROOT}}/work/agent-workspaces/deepseek_harness"
+  permission_mode: workspace-write
+  prompt_timeout_seconds: 300
+  startup_timeout_seconds: 90
+  shutdown_timeout_seconds: 8
+  stream_limit_bytes: 16777216
+  max_retries: 3
+  session_store: "work/sessions.json"
+  task_store: "work/tasks"
+  log_file: "logs/bridge.log"
+  acp_stderr_log: "logs/acp-server-stderr.log"
+  allow_once_roots: []

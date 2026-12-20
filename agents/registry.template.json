@@ -1,0 +1,401 @@
+{
+  "schemaVersion": 1,
+  "profiles": {
+    "reviewer_safe": {
+      "id": "reviewer_safe",
+      "requires": [
+        "transport",
+        "structured_response",
+        "review",
+        "tool_free_review"
+      ],
+      "permissions": {
+        "filesystem": "none",
+        "command": "none",
+        "write": false
+      }
+    },
+    "repo_reviewer": {
+      "id": "repo_reviewer",
+      "requires": [
+        "filesystem_read",
+        "review"
+      ],
+      "permissions": {
+        "filesystem": "read",
+        "command": "none",
+        "write": false
+      }
+    },
+    "coding_safe": {
+      "id": "coding_safe",
+      "requires": [
+        "filesystem_read",
+        "filesystem_write",
+        "coding"
+      ],
+      "permissions": {
+        "filesystem": "workspace-write",
+        "command": "allowlist"
+      }
+    },
+    "coding_full": {
+      "id": "coding_full",
+      "requires": [
+        "filesystem_read",
+        "filesystem_write",
+        "command",
+        "coding"
+      ],
+      "permissions": {
+        "filesystem": "workspace-write",
+        "command": "allowlist"
+      }
+    },
+    "persistent_session_tool_free": {
+      "id": "persistent_session_tool_free",
+      "requires": [
+        "transport",
+        "structured_response",
+        "persistent_session",
+        "timeout",
+        "cancel",
+        "process_cleanup",
+        "oma_task_execution"
+      ],
+      "permissions": {
+        "filesystem": "none",
+        "command": "none",
+        "write": false
+      }
+    },
+    "scoped_workspace_read": {
+      "id": "scoped_workspace_read",
+      "requires": [
+        "transport",
+        "structured_response",
+        "filesystem_read",
+        "timeout",
+        "cancel",
+        "process_cleanup",
+        "oma_task_execution"
+      ],
+      "permissions": {
+        "filesystem": "host-manifest-read",
+        "command": "none",
+        "write": false
+      }
+    },
+    "scoped_repo_analysis": {
+      "id": "scoped_repo_analysis",
+      "requires": [
+        "transport",
+        "structured_response",
+        "filesystem_read",
+        "timeout",
+        "cancel",
+        "process_cleanup",
+        "oma_task_execution",
+        "reasoning",
+        "repo_analysis"
+      ],
+      "permissions": {
+        "filesystem": "host-manifest-read-snapshot",
+        "command": "none",
+        "write": false
+      }
+    }
+  },
+  "agents": {
+    "codex": {
+      "id": "codex",
+      "priority": 100,
+      "roles": [
+        "owner",
+        "reviewer",
+        "planner",
+        "researcher"
+      ],
+      "runtime": {
+        "executable": "codex",
+        "adapter": "CodexProcessAdapter",
+        "transport": "process"
+      },
+      "capabilities": {
+        "transport": {
+          "status": "NOT_VERIFIED",
+          "evidence": [],
+          "notes": []
+        },
+        "structured_response": {
+          "status": "NOT_VERIFIED",
+          "evidence": [],
+          "notes": []
+        },
+        "reasoning": {
+          "status": "NOT_VERIFIED",
+          "evidence": [],
+          "notes": []
+        },
+        "filesystem_read": {
+          "status": "NOT_VERIFIED",
+          "evidence": [],
+          "notes": []
+        },
+        "filesystem_write": {
+          "status": "NOT_VERIFIED",
+          "evidence": [],
+          "notes": []
+        },
+        "command": {
+          "status": "NOT_VERIFIED",
+          "evidence": [],
+          "notes": []
+        },
+        "repo_analysis": {
+          "status": "NOT_VERIFIED",
+          "evidence": [],
+          "notes": []
+        },
+        "coding": {
+          "status": "NOT_VERIFIED",
+          "evidence": [],
+          "notes": []
+        },
+        "test_execution": {
+          "status": "NOT_VERIFIED",
+          "evidence": [],
+          "notes": []
+        },
+        "review": {
+          "status": "NOT_VERIFIED",
+          "evidence": [],
+          "notes": []
+        },
+        "tool_free_review": {
+          "status": "NOT_VERIFIED",
+          "evidence": [],
+          "notes": []
+        },
+        "persistent_session": {
+          "status": "NOT_VERIFIED",
+          "evidence": [],
+          "notes": []
+        },
+        "cancel": {
+          "status": "NOT_VERIFIED",
+          "evidence": [],
+          "notes": []
+        },
+        "timeout": {
+          "status": "NOT_VERIFIED",
+          "evidence": [],
+          "notes": []
+        },
+        "process_cleanup": {
+          "status": "NOT_VERIFIED",
+          "evidence": [],
+          "notes": []
+        },
+        "oma_task_execution": {
+          "status": "NOT_VERIFIED",
+          "evidence": [],
+          "notes": []
+        }
+      }
+    },
+    "deepseek_harness": {
+      "id": "deepseek_harness",
+      "priority": 80,
+      "roles": [
+        "owner",
+        "reviewer",
+        "researcher"
+      ],
+      "runtime": {
+        "executable": "deepseek-harness-acp",
+        "adapter": "DeepSeekHarnessWorkerAdapter",
+        "transport": "bridge"
+      },
+      "capabilities": {
+        "transport": {
+          "status": "NOT_VERIFIED",
+          "evidence": [],
+          "notes": []
+        },
+        "structured_response": {
+          "status": "NOT_VERIFIED",
+          "evidence": [],
+          "notes": []
+        },
+        "reasoning": {
+          "status": "NOT_VERIFIED",
+          "evidence": [],
+          "notes": []
+        },
+        "filesystem_read": {
+          "status": "NOT_VERIFIED",
+          "evidence": [],
+          "notes": []
+        },
+        "filesystem_write": {
+          "status": "NOT_VERIFIED",
+          "evidence": [],
+          "notes": []
+        },
+        "command": {
+          "status": "NOT_VERIFIED",
+          "evidence": [],
+          "notes": []
+        },
+        "repo_analysis": {
+          "status": "NOT_VERIFIED",
+          "evidence": [],
+          "notes": []
+        },
+        "coding": {
+          "status": "NOT_VERIFIED",
+          "evidence": [],
+          "notes": []
+        },
+        "test_execution": {
+          "status": "NOT_VERIFIED",
+          "evidence": [],
+          "notes": []
+        },
+        "review": {
+          "status": "NOT_VERIFIED",
+          "evidence": [],
+          "notes": []
+        },
+        "tool_free_review": {
+          "status": "NOT_VERIFIED",
+          "evidence": [],
+          "notes": []
+        },
+        "persistent_session": {
+          "status": "NOT_VERIFIED",
+          "evidence": [],
+          "notes": []
+        },
+        "cancel": {
+          "status": "NOT_VERIFIED",
+          "evidence": [],
+          "notes": []
+        },
+        "timeout": {
+          "status": "NOT_VERIFIED",
+          "evidence": [],
+          "notes": []
+        },
+        "process_cleanup": {
+          "status": "NOT_VERIFIED",
+          "evidence": [],
+          "notes": []
+        },
+        "oma_task_execution": {
+          "status": "NOT_VERIFIED",
+          "evidence": [],
+          "notes": []
+        }
+      }
+    },
+    "antigravity": {
+      "id": "antigravity",
+      "priority": 0,
+      "roles": [
+        "owner",
+        "reviewer",
+        "critic",
+        "researcher"
+      ],
+      "runtime": {
+        "executable": "agy",
+        "adapter": "AntigravityProcessAdapter",
+        "transport": "direct-process"
+      },
+      "capabilities": {
+        "transport": {
+          "status": "NOT_VERIFIED",
+          "evidence": [],
+          "notes": []
+        },
+        "structured_response": {
+          "status": "NOT_VERIFIED",
+          "evidence": [],
+          "notes": []
+        },
+        "reasoning": {
+          "status": "NOT_VERIFIED",
+          "evidence": [],
+          "notes": []
+        },
+        "filesystem_read": {
+          "status": "NOT_VERIFIED",
+          "evidence": [],
+          "notes": []
+        },
+        "filesystem_write": {
+          "status": "NOT_VERIFIED",
+          "evidence": [],
+          "notes": []
+        },
+        "command": {
+          "status": "NOT_VERIFIED",
+          "evidence": [],
+          "notes": []
+        },
+        "repo_analysis": {
+          "status": "NOT_VERIFIED",
+          "evidence": [],
+          "notes": []
+        },
+        "coding": {
+          "status": "NOT_VERIFIED",
+          "evidence": [],
+          "notes": []
+        },
+        "test_execution": {
+          "status": "NOT_VERIFIED",
+          "evidence": [],
+          "notes": []
+        },
+        "review": {
+          "status": "NOT_VERIFIED",
+          "evidence": [],
+          "notes": []
+        },
+        "tool_free_review": {
+          "status": "NOT_VERIFIED",
+          "evidence": [],
+          "notes": []
+        },
+        "persistent_session": {
+          "status": "NOT_VERIFIED",
+          "evidence": [],
+          "notes": []
+        },
+        "cancel": {
+          "status": "NOT_VERIFIED",
+          "evidence": [],
+          "notes": []
+        },
+        "timeout": {
+          "status": "NOT_VERIFIED",
+          "evidence": [],
+          "notes": []
+        },
+        "process_cleanup": {
+          "status": "NOT_VERIFIED",
+          "evidence": [],
+          "notes": []
+        },
+        "oma_task_execution": {
+          "status": "NOT_VERIFIED",
+          "evidence": [],
+          "notes": []
+        }
+      }
+    }
+  }
+}

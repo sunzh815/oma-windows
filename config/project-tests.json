@@ -1,0 +1,48 @@
+{
+  "cartons": {
+    "workspace": "work/agent-workspaces/codex/cartons-demo",
+    "sourceRunId": "cartons-demo",
+    "files": {
+      "cartons.cjs": "62cb434fca013ac6d69c9e78b60bf2ef56c626ab857bc9e66403beb638f1fb66",
+      "cartons.test.cjs": "e9b7aeaacc76ee0adcf2f260017b6177c9c0370ca08a190020050af96a5e75bb"
+    },
+    "tests": [
+      "cartons.test.cjs"
+    ],
+    "commands": {
+      "syntax": {
+        "type": "node-check",
+        "file": "cartons.cjs",
+        "description": "Check the syntax of the carton calculation module"
+      },
+      "node-version": {
+        "type": "node-version",
+        "description": "Report the installed Windows Node version"
+      },
+      "cmd-ver": {
+        "type": "windows-version",
+        "description": "Report the Windows version using CMD ver"
+      }
+    },
+    "testSets": {
+      "regression": {
+        "files": [
+          "cartons.test.cjs"
+        ],
+        "description": "Run the five carton calculation regression tests"
+      },
+      "partial-cartons": {
+        "files": [
+          "cartons.test.cjs"
+        ],
+        "caseNames": [
+          "pack 1 units at 12 each",
+          "pack 25 units at 12 each",
+          "pack 14 units at 5 each"
+        ],
+        "description": "Run the three partial-carton rounding cases"
+      }
+    },
+    "timeoutMs": 10000
+  }
+}

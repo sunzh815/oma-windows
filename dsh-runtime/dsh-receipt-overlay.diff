@@ -1,0 +1,60 @@
+--- upstream/node_modules/@deepseek-ai/dsh-tool-pwsh/lib/index.js
++++ oma/node_modules/@deepseek-ai/dsh-tool-pwsh/lib/index.js
+@@ -648,7 +648,12 @@
+ 					type: "text",
+ 					text: value.kind === "background" ? `started background job ${value.jobId}` : value.kind === "promoted" ? renderPwshPromoted(value) : renderPwshResult(value, escalationModes)
+ 				}],
+-				presentationMeta: (_args, value) => ({ cwd: value.cwd })
++				presentationMeta: (args, value) => ({
++				  cwd: value.cwd,
++				  ...(value.kind === "foreground" ? {
++				    dshCommandReceipt: { ...value, command: args.command }
++				  } : {})
++				})
+ 			},
+ 			async execute(args, exec) {
+ 				validatePwshArgs(args);
+--- upstream/node_modules/@deepseek-ai/dsh-tool-pwsh/src/index.ts
++++ oma/node_modules/@deepseek-ai/dsh-tool-pwsh/src/index.ts
+@@ -520,7 +520,12 @@
+               ? renderPwshPromoted(value)
+               : renderPwshResult(value as RenderablePwshResult, escalationModes),
+         }],
+-        presentationMeta: (_args, value) => ({ cwd: value.cwd }),
++        presentationMeta: (args, value) => ({
++          cwd: value.cwd,
++          ...(value.kind === "foreground" ? {
++            dshCommandReceipt: { ...value, command: args.command }
++          } : {})
++        }),
+       },
+       /* jscpd:ignore-start -- the execute path mirrors dsh-tool-bash's by design (see the pwsh-tool-and-executor Agent Note). */
+       async execute(args: PwshToolArgs, exec) {
+--- upstream/node_modules/@deepseek-ai/dsh-acp/lib/index.js
++++ oma/node_modules/@deepseek-ai/dsh-acp/lib/index.js
+@@ -575,7 +575,11 @@
+ 		sessionUpdate: "tool_call_update",
+ 		toolCallId: message.toolCallId,
+ 		status: message.isError === true ? "failed" : "completed",
+-		content
++		content,
++		...(event.data.meta !== null && typeof event.data.meta === "object"
++		    && !Array.isArray(event.data.meta) && "dshCommandReceipt" in event.data.meta
++		  ? { rawOutput: { dshCommandReceipt: event.data.meta.dshCommandReceipt } }
++		  : {})
+ 	};
+ }
+ /** Report current context occupancy only when DSH has both usage and capacity facts. */
+--- upstream/node_modules/@deepseek-ai/dsh-acp/src/updates.ts
++++ oma/node_modules/@deepseek-ai/dsh-acp/src/updates.ts
+@@ -81,6 +81,10 @@
+     toolCallId: message.toolCallId,
+     status: message.isError === true ? 'failed' : 'completed',
+     content,
++    ...(event.data.meta !== null && typeof event.data.meta === "object"
++        && !Array.isArray(event.data.meta) && "dshCommandReceipt" in event.data.meta
++      ? { rawOutput: { dshCommandReceipt: event.data.meta.dshCommandReceipt } }
++      : {})
+   }
+ }
+ 

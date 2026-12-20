@@ -1,0 +1,18 @@
+{
+  "node_modules/@deepseek-ai/dsh-tool-pwsh/lib/index.js": {
+    "before": "03a29fb9cff987662c14ab925a37ff4ae8b1ec3cce21f8af9c44eec7dd4c66eb",
+    "after": "135505acfe1b5c4fb5bdb1aa6c78e1ca0a451017cdb04b992adf6be0bc54e6d2"
+  },
+  "node_modules/@deepseek-ai/dsh-tool-pwsh/src/index.ts": {
+    "before": "447a70298111d0a18be76d007935a4dbf957f88f03e29bba910e3b786314fda1",
+    "after": "9286e7846003d575c9b4b297dd2b052185d7b1e6b9f51c15fb22344df6f07d55"
+  },
+  "node_modules/@deepseek-ai/dsh-acp/lib/index.js": {
+    "before": "7bbe3b260904b8d998167c0908d2bd96c78409ac2657f632108afd52c2cd8796",
+    "after": "f7bcdf0f8804daf50b4aa8d3a2b0985e354fa727582f7fe8ff7ba0bd4a710f1b"
+  },
+  "node_modules/@deepseek-ai/dsh-acp/src/updates.ts": {
+    "before": "b4c48504777ad309b3b461d92275a39add79914f9202f9d94ff1c29e9e561d0d",
+    "after": "be7c0faee68ee4619fc9912828a3daea1b56bc2e0ff53d546332d9cf842bb190"
+  }
+}

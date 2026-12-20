@@ -1,0 +1,4 @@
+* text=auto eol=lf
+dsh-runtime/* -text -diff
+dsh-runtime/*.json -text diff
+templates/cartons/* -text diff
