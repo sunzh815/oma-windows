@@ -1,8 +1,30 @@
 # OMA Windows
 
-让 Antigravity 清洗数据，交给 DeepSeek Harness 做统计，再让 Codex 复核。手动跑一遍，得在三个终端之间来回复制结果。
+OMA 是一个运行在 Windows 上的[本地 MCP 服务](scripts/oma-mcp-stdio.js)。在一份 JSON 计划里写清楚 Antigravity、DeepSeek Harness 和 Codex 各做哪一步，OMA 就会调用你装好的 CLI，按依赖关系传递结果。
 
-OMA 是一个运行在 Windows 上的[本地 MCP 服务](scripts/oma-mcp-stdio.js)。在 [JSON 计划](examples/voltage.json)里写清每一步交给谁、依赖哪一步，OMA 就会按顺序把结果传下去。
+比如这页 README，就是 Codex 通过 OMA 交给 Antigravity 起草，再由 Codex 核对、编辑和发布的。
+
+单次问答，直接打开常用的 CLI 就够了。如果你每周都要在几个终端之间来回复制结果，还得检查有没有贴错版本、漏掉复核要用的数据，就值得把这套分工写成一份能反复用的计划。
+
+## 68.33% 和 69.23%，哪个对？
+
+[电压采样示例](examples/voltage.json)里，三条线路的合格率分别是 75%、50% 和 80%。直接取平均，得到 **68.33%**。但如果问的是“所有读数里有多少合格”，光看这三个百分比就答不上来。
+
+三条线路分别有 4、4、5 条有效读数，第三条线路多了一条。要让 Codex 能独立复算，计划里特意让 DeepSeek Harness 把清洗后的读数和统计结果一起交给它。
+
+| `taskId` | `preferredAgent` | `dependsOn` | 这一步交出什么 |
+| --- | --- | --- | --- |
+| `clean` | `antigravity` | `[]` | 15 条虚构读数中，测点 `a2` 保留后来的 220，丢掉 190，再剔除离线的 `b5`，剩 13 条 |
+| `stats` | `deepseek_harness` | `["clean"]` | 按区间 [198, 235] 统计，A 线 3/4、B 线 2/4、C 线 4/5，附上各线读数 |
+| `audit` | `codex` | `["stats"]` | 复算出 (3 + 2 + 4) / 13 = 9/13，合格率为 **69.23%**。B 线最低，越界的两条是 197 和 237 |
+
+## 换一批数据，沿用同一份计划
+
+`preferredAgent` 指定谁来做，`dependsOn` 写明要等哪一步。比如 `audit` 依赖 `stats`，所以 Codex 收到的是这次统计的结果。指定的智能体缺少所需权限时，计划校验会报错，不会临时换人。
+
+每次运行都有自己的 `runId`。如果两次统计结果不同，可以用各自的 `runId` 和同一个 `taskId`（比如 `clean`）调用 `oma_get_task_result` 取回两份输出，先看看输入的读数差在哪儿。
+
+OMA 在本机调度并记录任务，调用模型仍用各个 CLI 自己的账号。
 
 ## 先跑通本地测试
 
@@ -50,13 +72,7 @@ node scripts/voltage.cjs
 node scripts/voltage.cjs --run
 ```
 
-示例里有 15 条虚构的电压读数。A 线的 `a2` 测了两次，只留后一次的 `220`，丢掉 `190`。B 线的 `b5` 是 `offline`，也要去掉。这样就能对上第一步的 13 条记录。
-
-| 步骤 | 智能体 | 分工 | 核对结果 |
-| --- | --- | --- | --- |
-| clean | Antigravity | 保留同测点最后读数，剔除离线项 | 13 条有效记录 |
-| stats | DeepSeek Harness | 按闭区间 [198, 235] 统计合格率 | A 75%，B 50%，C 80% |
-| audit | Codex | 复核各组统计和加权总数 | 合格 9 条，总合格率 69.23%，B 线最低 |
+运行结束后，可以对照上表检查三个步骤的输出。
 
 ## 注册到 MCP 客户端
 
