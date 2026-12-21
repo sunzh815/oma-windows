@@ -6,6 +6,8 @@ const {
   validateReviewerAssignment,
   validateTaskRequirements,
 } = require("../agents/capability/eligibility.js");
+const {select:selectCodexModel}=require('./codex-text-policy');
+const {select:selectTextModel} = require('./agy-text-policy');
 const { normalizePlan, schemaErrors } = require("./plan-schema.js");
 
 function clone(value) { return JSON.parse(JSON.stringify(value)); }
@@ -104,6 +106,7 @@ function validatePlan(registry, plan, dispatchPolicy = null) {
   const errors = schemaErrors(plan);
   if (errors.length > 0) return { valid: false, errors, resolvedAssignments: [] };
   const normalizedPlan = normalizePlan(plan);
+  const rawById = new Map(plan.tasks.map(t => [t.taskId, t]));
   errors.push(...dependencyErrors(normalizedPlan.tasks));
   for (const task of normalizedPlan.tasks) errors.push(...taskPolicyErrors(registry, task));
   if (errors.length > 0) return { valid: false, errors, resolvedAssignments: [] };
@@ -115,7 +118,22 @@ function validatePlan(registry, plan, dispatchPolicy = null) {
     const reviewedOwner = assignmentsByTask.get(task.reviewsTaskId)?.resolvedOwner;
     const resolution = resolveTask(registry, task, dispatchPolicy, reviewedOwner);
     if (resolution.error) errors.push(resolution.error);
-    else assignmentsByTask.set(task.taskId, resolvedAssignment(task, resolution.selection, resolution.evidence, resolution.eligible));
+    else {
+      const assignment=resolvedAssignment(task, resolution.selection, resolution.evidence, resolution.eligible);
+      try {
+        const raw=rawById.get(task.taskId);
+        if (assignment.resolvedAgent==='codex') {
+          const selected=selectCodexModel(raw,dispatchPolicy?.automaticCodexText);
+          if (selected) assignment.codex=selected;
+        } else {
+          const selected=selectTextModel(raw,assignment.resolvedAgent,dispatchPolicy?.automaticAgyText);
+          if (selected) assignment.agy=selected;
+        }
+      } catch (cause) {
+        errors.push(error(cause.code || 'INVALID_MODEL_SELECTION',cause.message,{taskId:task.taskId}));
+      }
+      assignmentsByTask.set(task.taskId,assignment);
+    }
   }
   const assignments = normalizedPlan.tasks.map(task => assignmentsByTask.get(task.taskId)).filter(Boolean);
   for (const task of reviewers) {

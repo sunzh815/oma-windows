@@ -22,6 +22,7 @@ flowchart TD
 ```
 
 - **分工**　用 `preferredAgent` 指定执行者，`dependsOn` 声明前置任务。指定的智能体缺少所需能力时，校验会报错，不会自动换人。
+- **选模**　Codex 和 Antigravity 的文本任务可以逐项选择模型和推理深度。省略 `model` 和 `thoughtLevel` 时，OMA 会结合任务类型和当前可用模型自动选择。可先[预览选择](docs/setup.md#逐任务选模)。
 - **权限**　每个智能体有独立的[能力配置](agents/registry.template.json)。启用文本任务后，文件读写、命令执行和持久会话仍需单独授权。
 - **运行记录**　每次执行都有独立的 `runId`。用它查看进度、取消运行，或配合 `taskId` 取回某一步的输出。
 
@@ -72,6 +73,8 @@ node scripts/api-review.cjs --run
 | `oma_run_plan` | 提交任务计划 |
 | `oma_get_run` / `oma_cancel_run` | 查询进度或取消运行 |
 | `oma_get_task_result` / `oma_get_artifacts` | 获取单步结果或列出产物 |
+
+Antigravity 文本任务默认有 90 秒。假如第 89 秒还有新内容，OMA 会等到第 134 秒。后续输出可以继续延长等待时间，最长 5 分钟。用 `oma_get_run` 查看[进度和剩余时间](docs/setup.md#动态超时)。
 
 ## 上游项目与许可
 

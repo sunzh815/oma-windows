@@ -3,7 +3,7 @@
 const readline = require("node:readline");
 
 class OmaMcpStdioTransport {
-  constructor(mcpServer, { input = process.stdin, output = process.stdout } = {}) { this.mcpServer = mcpServer; this.input = input; this.output = output; }
+  constructor(mcpServer, { input = process.stdin, output = process.stdout } = {}) { this.mcpServer = require('./agy-routing').withTextSelection(mcpServer); this.input = input; this.output = output; }
   async handle(request) {
     if (request?.method === "initialize") return this.#response(request.id, { protocolVersion: request.params?.protocolVersion || "2024-11-05", capabilities: { tools: {} }, serverInfo: { name: "oma-external-coordinator-gateway", version: "0.1.0" } });
     if (request?.method === "tools/list") return this.#response(request.id, { tools: this.mcpServer.listTools() });

@@ -22,7 +22,7 @@ npm.cmd test
 
 ### Codex 与 Antigravity
 
-先装好并登录 Codex CLI 与 Antigravity CLI，确保能找到 `codex.exe` 和 `agy.exe`。[ACP 客户端](../src/agents/integrations/antigravity/acp-client.js) 会核对 `agy.exe` 的文件指纹，需使用指定的 1.6.1 构建。账号要能用 `gemini-4-hydrogen`。登录后确认 `%USERPROFILE%\.gemini\antigravity-cli\settings.json` 和 `%USERPROFILE%\.gemini\config\config.json` 存在。
+先装好并登录 Codex CLI 与 Antigravity CLI，确保能找到 `codex.exe` 和 `agy.exe`。[ACP 客户端](../src/agents/integrations/antigravity/acp-client.js) 会核对 `agy.exe` 的文件指纹，需使用指定的 1.6.1 构建。Codex CLI 需支持 `app-server` 的 `model/list`，Antigravity 需能通过 ACP 列出可用模型。登录后确认 `%USERPROFILE%\.gemini\antigravity-cli\settings.json` 和 `%USERPROFILE%\.gemini\config\config.json` 存在。
 
 ### DeepSeek Harness
 
@@ -50,7 +50,7 @@ node setup.cjs --enable-text
 node scripts/api-review.cjs
 ```
 
-`node scripts/api-review.cjs` 只校验计划和分工。加上 `--run` 才会把输入和中间结果发给模型，可能消耗账号额度。
+`node scripts/api-review.cjs` 会读取本机 CLI 的模型清单，校验分工并预览选模。加上 `--run` 才会把输入和中间结果发给模型，可能消耗账号额度。
 
 ```powershell
 node scripts/api-review.cjs --run
@@ -68,6 +68,24 @@ codex mcp add oma -- node "$PWD\scripts\oma-mcp-stdio.js" codex-ui
 
 完整工具列表见 [MCP 工具](../README.md#mcp-工具)。
 
+## 逐任务选模
+
+启用文本任务并重连 OMA 后，调用 `oma_get_capabilities` 查看 `codexTextRouting.models` 和 `agyTextRouting.models`。每个进程按需缓存 60 秒，传入 `{"refreshModels":true}` 可立即刷新。Antigravity 探测需要空闲的 ACP 会话。
+
+在[示例计划](../examples/api-review.json)里，`impact` 和 `audit` 都由 OMA 自动选模。要单独调整 `audit`，在该任务对象里加上 `"thoughtLevel": "high"`。也可以用 `model` 填写当前清单中的模型 ID。校验时会拒绝不可用的组合。
+
+- OMA 使用本地规则判断任务类型、文字长度和依赖数量。Codex 会参考 CLI 返回的模型简介和支持档位，Antigravity 的类型偏好见 [agy-text-routing.json](../config/agy-text-routing.json)。
+- Codex 的 `OMA_CODEX_MODEL` 和 `OMA_CODEX_REASONING_EFFORT` 提供默认值。任务字段优先，填 `"auto"` 可恢复该项自动选择。
+- `oma_validate_plan` 的 `resolvedAssignments[].agy` 和 `.codex` 给出选择依据。运行结束后，`agy.confirmed` 是会话确认的设置，`codex.launched` 是 CLI 收到的启动参数。清单变化时，自动选择的执行结果可能与预览不同。
+
+## 动态超时
+
+Antigravity 的初始窗口为 90 秒。每次收到当前会话非空的回答或推理片段，OMA 把截止点设为初始窗口结束时间与最近一次进度后 45 秒中较晚的时间，最长 300 秒。空片段、心跳和状态通知不续时。进度统计只保留时间和计数。
+
+对耗时任务，调用 `oma_run_plan` 时传入 `waitForCompletion: false`，在同一连接用 `runId` 调用 `oma_get_run`。查看 `agyProgress` 中的 `idleForMs`、`remainingMs` 和 `extendedByMs`，或用 `oma_cancel_run` 停止。任务结束后的 `agy.deadline.reason` 会区分首次无进度、续时后静默和达到上限。客户端本身的请求超时仍独立生效。
+
+选模和动态超时适用于无工具的 `owner` 和 `researcher` 文本任务。文件操作、命令、测试、专门评审和持久会话沿用原策略。
+
 ## 权限与排错
 
 [能力模板](../agents/registry.template.json) 为每个智能体定义了 16 项能力。初装时全部为 `NOT_VERIFIED`。`node setup.cjs --enable-text` 只把 7 项文本基础能力设为 `VERIFIED`。这里的 `VERIFIED` 表示本机已授权，模型能否正常响应还得实际跑一次。文件读写、命令执行、项目测试和持久会话仍需另行授权。
@@ -79,6 +97,6 @@ Git 默认忽略本地配置和日志。不要提交账号、令牌或会话文�
 
 - 遇 `ACP_READ_HOST_FILE_INVALID` 通常是目录在云盘同步中或经过符号链接、多重硬链接，重新克隆到普通本地目录。
 - Antigravity 配置变过后，先核对改动再重跑 `node setup.cjs --enable-text`。
-- OMA 默认给每个任务 90 秒。如果提前报 `HARD_TIMEOUT`，检查启动 OMA 时有没有设置 `OMA_EXECUTION_TIMEOUT_MS`（毫秒）。取消该设置并重启服务即可恢复默认值。Antigravity 文本任务上限仍是 90 秒。
+- 如果提前报 `HARD_TIMEOUT`，检查启动 OMA 时有没有设置 `OMA_EXECUTION_TIMEOUT_MS`（毫秒）。显式设置的时限会限制动态续时。取消该设置并重启服务即可恢复默认值。
 
 </details>

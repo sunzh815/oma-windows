@@ -1,0 +1,32 @@
+{
+  "prefer": {
+    "extraction": [
+      "gemini-hydrogen",
+      "gemini-carbon"
+    ],
+    "general": [
+      "gemini-carbon",
+      "gemini-neon"
+    ],
+    "writing": [
+      "gemini-helium",
+      "claude-sonnet"
+    ],
+    "engineering": [
+      "claude-sonnet",
+      "gemini-carbon"
+    ],
+    "engineeringReview": [
+      "claude-opus",
+      "gemini-neon"
+    ],
+    "reasoning": [
+      "gemini-neon",
+      "claude-opus"
+    ],
+    "planning": [
+      "gemini-pro-orchestrator-neon",
+      "gemini-pro-orchestrator"
+    ]
+  }
+}
