@@ -7,3 +7,13 @@ for(const [i,c] of cases.entries())test(c.path+' #'+i,()=>{
   if(c.throws)assert.throws(()=>fn(...c.args),{name:c.throws});
   else assert.deepEqual(fn(...c.args),c.expected);
 });
+test('blank overrides keep the 90 second initial and 5 minute progress windows',t=>{
+  const k='OMA_EXECUTION_TIMEOUT_MS',old=process.env[k];
+  t.after(()=>{if(old===undefined)delete process.env[k];else process.env[k]=old;});
+  const {limits}=require('../src/agents/integrations/antigravity/progress-deadline');
+  const {resolveExecutionTimeoutMs}=require('../src/execution/execution-timeout');
+  process.env[k]='  ';
+  assert.deepEqual(limits(resolveExecutionTimeoutMs()),{initialMs:90000,idleMs:45000,hardMs:300000});
+  process.env[k]='90000';
+  assert.equal(limits(resolveExecutionTimeoutMs()).hardMs,90000);
+});

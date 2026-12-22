@@ -115,7 +115,7 @@ function installTextSelection(gateway) {
      !gateway.planHost?.dispatchPolicy || !gateway.planHost.runStore || gateway.capabilityRegistry?.agents?.antigravity?.runtime?.textRoute?.profile!==TEXT_PROFILE.scope.profile) return;
   if(!(base instanceof AgyTaskGuard)) entry.adapter=new AgyTaskGuard(base,gateway.planHost.runStore);
   else base.store=gateway.planHost.runStore;
-  entry.adapter.selected.adapter.explicitTimeout=entry.defaults?.timeoutMs!=null || Boolean(process.env.OMA_EXECUTION_TIMEOUT_MS);
+  entry.adapter.selected.adapter.explicitTimeout=entry.defaults?.timeoutMs!=null || Boolean(process.env.OMA_EXECUTION_TIMEOUT_MS?.trim());
   gateway.planHost.dispatchPolicy.automaticAgyText=true;
 }
 module.exports={installTextSelection};

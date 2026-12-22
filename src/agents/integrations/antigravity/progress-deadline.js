@@ -3,7 +3,7 @@
 const {DEFAULT_EXECUTION_TIMEOUT_MS: initial, MAX_EXECUTION_TIMEOUT_MS: maximum,
   EXECUTION_TIMEOUT_ENV} = require('../../../execution/execution-timeout');
 
-function limits(timeoutMs = initial, configured = Boolean(process.env[EXECUTION_TIMEOUT_ENV])) {
+function limits(timeoutMs = initial, configured = Boolean(process.env[EXECUTION_TIMEOUT_ENV]?.trim())) {
   if (!Number.isInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > maximum) throw Error('INVALID_DEADLINE');
   return {initialMs:Math.min(initial,timeoutMs), idleMs:45000,
     hardMs:configured || timeoutMs !== initial ? timeoutMs : maximum};

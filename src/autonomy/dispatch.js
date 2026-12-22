@@ -62,7 +62,7 @@ async function settle(ctx,attempt,initial){
     await sleep(ctx.poll||300);
     run=await ctx.call('oma_get_run',{runId:attempt.runId});
   }
-  check(run&&terminal.has(run.status),'RUN_UNCONFIRMED');
+  check(run&&run.runId===attempt.runId&&terminal.has(run.status),'RUN_UNCONFIRMED');
   attempt.terminal=run.status;
   ensure(ctx);
   check(run?.status==='SUCCEEDED',run?.error?.code||'TASK_FAILED');
@@ -82,7 +82,7 @@ async function reconcile(ctx){
     ensure(ctx);
     if(!a.runId){a.status='UNCONFIRMED';ctx.save();fail('DISPATCH_UNCONFIRMED');}
     const run=await ctx.call('oma_get_run',{runId:a.runId}).catch(()=>null);
-    if(!run){a.status='UNCONFIRMED';ctx.save();fail('RUN_UNCONFIRMED');}
+    if(!run||run.runId!==a.runId){a.status='UNCONFIRMED';ctx.save();fail('RUN_UNCONFIRMED');}
     if(!terminal.has(run.status))ctx.event('reattached',{step:a.step,agent:a.agent,runId:a.runId});
     const release=await coord.acquire(ctx,a.agent,ensure);
     try{

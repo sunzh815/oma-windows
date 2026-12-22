@@ -143,7 +143,7 @@ function addTextRouting(server) {
             id:m.id,...profile(m.id),levels:m.levels,published:profiles.profile(m.id)})),
           workflows:describe(root),projectMemory:{projects:['oma'],selection:'explicit-or-auto',tool:'oma_project_memory'},teamModes:{competition:{candidates:[2,3],blind:true},discussion:{rounds:[1,2],experts:[1,2,3]},quotaCacheSeconds:60,reservePercent:reserve,preferred:['codex','gemini'],backup:'deepseek_harness'},
           ...(gateway.planHost.dispatchPolicy?.verifiedDelivery && {verifiedDelivery:{defaults,caps,scope:'reviewer_safe approvals required, text only',historyMinSamples:MIN_SAMPLES}}),
-          ...(agy && {agyTextRouting:{...agy,...fields,deadline:limits(timeout,entry?.defaults?.timeoutMs!=null || Boolean(process.env.OMA_EXECUTION_TIMEOUT_MS))}}),
+          ...(agy && {agyTextRouting:{...agy,...fields,deadline:limits(timeout,entry?.defaults?.timeoutMs!=null || Boolean(process.env.OMA_EXECUTION_TIMEOUT_MS?.trim()))}}),
           ...(cx && {codexTextRouting:{...cx,...fields}})};
       }
       if(name==='oma_get_task_result' && result)return expose(result,store.getRun(args.runId),args.taskId);

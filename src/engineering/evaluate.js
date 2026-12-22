@@ -36,7 +36,7 @@ function fingerprint(j){
   return code.sha(JSON.stringify([o.goal,o.criteria,o.maxCalls,o.timeoutMs,o.maxChars,
     j.baseCommit,o.code,o.repository?.changes.map(({path,goal,tests})=>({path,goal,tests})),o.repository?.integration,
     o.repository?.support,o.steps?.map(({id,goal,needs,code})=>({id,goal,needs,code})),
-    j.notes?.map(r=>r.id),j.skills?.map(r=>r.id)]));
+    j.notes?.map(r=>[r.id,r.text]),j.skills?.map(r=>[r.id,r.instructions])]));
 }
 async function evaluate(action,jobs,spec={}){
   if(action==='lessons'){keys(spec,[]);return history(jobs);}
@@ -50,7 +50,10 @@ async function evaluate(action,jobs,spec={}){
     check(selected.every(j=>j.options.code),'SOLO_MODULE_REQUIRED');
     code.validate({file:'check.js',tests:spec.holdout});
     const known=new Set(selected[0].options.code.tests.map(t=>JSON.stringify(t.args)));
-    check(spec.holdout.every(t=>!known.has(JSON.stringify(t.args))),'NOT_HIDDEN');
+    for(const t of spec.holdout){
+      const key=JSON.stringify(t.args);
+      check(!known.has(key),'NOT_HIDDEN');known.add(key);
+    }
   }
   const results=[];
   for(const j of selected){
