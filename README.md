@@ -48,6 +48,7 @@ OMA 在本机调度任务并保存运行记录。各 CLI 沿用自己的登录�
 git clone https://github.com/sunzh815/oma-windows.git
 cd oma-windows
 npm.cmd ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org/
+npm.cmd ci --prefix src/autonomy/runtime --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org/
 node setup.cjs
 npm.cmd test
 ```
@@ -64,10 +65,14 @@ node scripts/api-review.cjs --run
 
 ## MCP 工具
 
+[工作流与工程验收](OMA-接管与验收.md)介绍了任务接管、反例复测、额度预留和隐藏测试。
+
 [服务入口](scripts/oma-mcp-stdio.js)通过标准输入输出与客户端通信。运行较长的计划时，可以给 `oma_run_plan` 传入 `waitForCompletion: false`，随后用返回的 `runId` 查询进度。
 
 | 工具 | 用途 |
 | --- | --- |
+| `oma_workflow` | 预览、执行、接管、复测和比较任务 |
+| `oma_project_memory` | 管理仅限 OMA 的项目记录 |
 | `oma_get_capabilities` | 查看当前可用的智能体和可调度能力 |
 | `oma_validate_plan` | 校验任务依赖、分工和所需权限 |
 | `oma_run_plan` | 提交任务计划 |

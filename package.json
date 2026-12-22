@@ -8,7 +8,7 @@
   },
   "scripts": {
     "setup": "node setup.cjs",
-    "test": "node --test scripts/desktop-scope.test.cjs tests/*.test.cjs",
+    "test": "node --test --test-concurrency=2 scripts/*.test.cjs tests/*.test.cjs",
     "start": "node scripts/oma-mcp-stdio.js codex-ui"
   },
   "dependencies": {

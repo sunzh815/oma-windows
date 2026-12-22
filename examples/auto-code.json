@@ -1,0 +1,86 @@
+{
+  "goal": "实现一个 OMA 验收检查函数。参数为一份评审对象。只有 verdict 为 PASS、checks 为非空数组且每一项 pass 为 true、evidence 为非空白字符串才返回 true。其他输入一律返回 false。",
+  "code": {
+    "file": "verify-review.cjs",
+    "tests": [
+      {
+        "args": [
+          {
+            "verdict": "PASS",
+            "checks": [
+              {
+                "pass": true,
+                "evidence": "met"
+              }
+            ]
+          }
+        ],
+        "expected": true
+      },
+      {
+        "args": [
+          {
+            "verdict": "PASS"
+          }
+        ],
+        "expected": false
+      },
+      {
+        "args": [
+          null
+        ],
+        "expected": false
+      },
+      {
+        "args": [
+          {
+            "verdict": "PASS",
+            "checks": [
+              {
+                "pass": true,
+                "evidence": " "
+              }
+            ]
+          }
+        ],
+        "expected": false
+      },
+      {
+        "args": [
+          {
+            "verdict": "PASS",
+            "checks": [
+              {
+                "pass": false,
+                "evidence": "fail"
+              }
+            ]
+          }
+        ],
+        "expected": false
+      },
+      {
+        "args": [
+          {
+            "verdict": "BLOCK",
+            "checks": [
+              {
+                "pass": true,
+                "evidence": "ok"
+              }
+            ]
+          }
+        ],
+        "expected": false
+      }
+    ]
+  },
+  "allowDeepSeek": false,
+  "unattended": true,
+  "criteria": [
+    "判定符合要求，缺项及非法输入安全返回 false",
+    "实现可通用，无副作用和测试特判"
+  ],
+  "maxCalls": 6,
+  "timeoutMs": 600000
+}

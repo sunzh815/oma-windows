@@ -1,0 +1,139 @@
+{
+  "asOf": "2026-12-22",
+  "refs": {
+    "neon": "https://artificialanalysis.ai/models/comparisons/gemini-4-hydrogen-vs-gemini-4-neon",
+    "google": "https://deepmind.google/models/model-cards/gemini-4-neon/",
+    "helium": "https://artificialanalysis.ai/models/comparisons/gemini-helium-vs-gemini-4-carbon",
+    "claude": "https://artificialanalysis.ai/models/comparisons/claude-opus-5-5-vs-claude-sonnet-5-5",
+    "astra": "https://artificialanalysis.ai/de/models/comparisons/gpt-6-astra-high-vs-gpt-5-6-luna",
+    "sol": "https://openai.com/index/introducing-gpt-6-sol-and-luna/",
+    "sol61": "https://openai.com/index/introducing-gpt-6-1-sol/",
+    "terra": "https://openai.com/index/introducing-gpt-6-1-terra/",
+    "terraAA": "https://artificialanalysis.ai/articles/gpt-6-1-terra-pushes-the-cost-efficiency-frontier/"
+  },
+  "models": {
+    "gemini-4-neon": {
+      "prefer": [
+        "reasoning",
+        "engineeringReview",
+        "engineering",
+        "planning"
+      ],
+      "sources": [
+        "neon",
+        "google"
+      ],
+      "note": "Artificial Analysis 综合指数 59（xhigh），Google 模型卡含编程及推理测试。"
+    },
+    "gemini-4-hydrogen": {
+      "prefer": [
+        "extraction"
+      ],
+      "sources": [
+        "neon"
+      ],
+      "note": "同组低档测试中，Hydrogen 的单题耗时低于 Neon。"
+    },
+    "gemini-helium": {
+      "prefer": [
+        "writing",
+        "extraction"
+      ],
+      "sources": [
+        "helium"
+      ],
+      "note": "综合指数 55（xhigh），低档速度有优势。写作偏好为本地策略。"
+    },
+    "gemini-4-carbon": {
+      "prefer": [
+        "general",
+        "reasoning"
+      ],
+      "sources": [
+        "helium"
+      ],
+      "note": "综合指数 55（high）。"
+    },
+    "claude-opus-5-5": {
+      "prefer": [
+        "engineeringReview",
+        "reasoning"
+      ],
+      "sources": [
+        "claude"
+      ],
+      "note": "综合指数 55（max，默认回退）。"
+    },
+    "claude-sonnet-5-5": {
+      "prefer": [
+        "engineering",
+        "writing"
+      ],
+      "sources": [
+        "claude"
+      ],
+      "note": "综合指数 52（max，默认回退），低档响应比同组 Opus 快。"
+    },
+    "gpt-6-astra": {
+      "prefer": [
+        "engineeringReview",
+        "reasoning"
+      ],
+      "sources": [
+        "astra"
+      ],
+      "note": "综合指数 51（high），优先用于复杂分析。"
+    },
+    "gpt-5.6-luna": {
+      "prefer": [
+        "extraction"
+      ],
+      "sources": [
+        "astra"
+      ],
+      "note": "综合指数 37（max），作为短任务备选。"
+    },
+    "gpt-6-luna": {
+      "prefer": [
+        "extraction"
+      ],
+      "sources": [
+        "sol"
+      ],
+      "note": "OpenAI 的 AutomationBench 对比中，Luna 的单次成本较低。"
+    },
+    "gpt-6-sol": {
+      "prefer": [
+        "general",
+        "planning"
+      ],
+      "sources": [
+        "sol"
+      ],
+      "note": "参考 OpenAI 的跨应用工作流测试。"
+    },
+    "gpt-6.1-sol": {
+      "prefer": [
+        "planning",
+        "engineering",
+        "general"
+      ],
+      "sources": [
+        "sol61"
+      ],
+      "note": "参考 OpenAI 的软件工程及专业工作评测。"
+    },
+    "gpt-6.1-terra": {
+      "prefer": [
+        "writing",
+        "general",
+        "engineering"
+      ],
+      "sources": [
+        "terraAA",
+        "terra"
+      ],
+      "note": "参考独立效率评估与官方编程及事实性评测。"
+    }
+  }
+}

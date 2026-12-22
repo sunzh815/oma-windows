@@ -22,7 +22,7 @@ test('MCP discovers models only after text admission and previews both workers',
   const runtimeRegistry = new AgentRuntimeRegistry();
   const codex = new CodexProcessAdapter({env:{}});
   runtimeRegistry.register({agentId:'codex',adapter:codex});
-  runtimeRegistry.register({agentId:'antigravity',adapter:{textTransport:'acp',run(){throw Error('unexpected dispatch');}}});
+  runtimeRegistry.register({agentId:'antigravity',adapter:{textTransport:'acp',healthCheck:async()=>({ok:true,transportHealth:{acp:{available:true}}}),run(){throw Error('unexpected dispatch');}}});
   runtimeRegistry.register({agentId:'deepseek_harness',adapter:{run(){throw Error('unexpected dispatch');}}});
   const probes = [];
   function catalog(agent) {
@@ -33,6 +33,7 @@ test('MCP discovers models only after text admission and previews both workers',
   }
   t.mock.method(require('../src/mcp/agy-catalog'),'catalog',catalog('agy'));
   t.mock.method(require('../src/mcp/codex-catalog'),'makeCatalog',()=>catalog('codex'));
+  t.mock.method(require('../src/mcp/resource-usage'),'makeUsage',()=>async()=>({}));
   const app = createApplication({registryPath,runtimeRegistry,runStoreDir:path.join(dir,'runs')});
   const transport = new OmaMcpStdioTransport(app);
   async function validate(input) {

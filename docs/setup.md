@@ -10,6 +10,7 @@
 git clone https://github.com/sunzh815/oma-windows.git
 cd oma-windows
 npm.cmd ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org/
+npm.cmd ci --prefix src/autonomy/runtime --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org/
 node setup.cjs
 npm.cmd test
 ```
@@ -65,6 +66,8 @@ node scripts/api-review.cjs --run
 ```powershell
 codex mcp add oma -- node "$PWD\scripts\oma-mcp-stdio.js" codex-ui
 ```
+
+工程任务默认读取当前 OMA 克隆的本地提交，要求 origin 指向本仓库。若要启用可选的 Python 语法检查，给 `OMA_PYTHON` 设置本机可信 Python 解释器的绝对路径。参阅[工作流说明](../OMA-接管与验收.md)。
 
 完整工具列表见 [MCP 工具](../README.md#mcp-工具)。
 

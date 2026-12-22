@@ -31,7 +31,7 @@ const MAX_EXECUTION_TIMEOUT_MS = 300_000;
  */
 function resolveExecutionTimeoutMs(env = process.env) {
   const raw = env?.[EXECUTION_TIMEOUT_ENV];
-  if (raw === undefined || raw === null || raw === "") return DEFAULT_EXECUTION_TIMEOUT_MS;
+  if (raw === undefined || raw === null || (typeof raw === "string" && raw.trim() === "")) return DEFAULT_EXECUTION_TIMEOUT_MS;
   const value = Number(raw);
   if (!Number.isInteger(value)) {
     throw new TypeError(`${EXECUTION_TIMEOUT_ENV} must be an integer number of milliseconds, received ${JSON.stringify(raw)}`);

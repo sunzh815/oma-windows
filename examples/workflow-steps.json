@@ -1,0 +1,25 @@
+{
+  "goal": "设计接口字段由 job_id 向 id 迁移的兼容方案。",
+  "mode": "fast",
+  "allowDeepSeek": false,
+  "parallel": 2,
+  "steps": [
+    {
+      "id": "design",
+      "goal": "设计新旧字段共存和回滚策略。"
+    },
+    {
+      "id": "tests",
+      "goal": "列出客户端兼容性测试用例。"
+    },
+    {
+      "id": "summary",
+      "goal": "整合两份建议，明确迁移阶段和下线条件。",
+      "needs": [
+        "design",
+        "tests"
+      ],
+      "review": true
+    }
+  ]
+}

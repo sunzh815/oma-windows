@@ -1,0 +1,27 @@
+{
+  "planId": "review-budget",
+  "goal": "OMA 收到一句没有验收依据的 PASS，后续任务应该何时放行？结合项目规则回答，给出一个反例和测试。每次发言限中文80字。",
+  "discussion": {
+    "rounds": 1,
+    "experts": [
+      {
+        "preferredAgent": "antigravity",
+        "model": "auto",
+        "thoughtLevel": "low"
+      },
+      {
+        "preferredAgent": "codex",
+        "model": "auto"
+      },
+      {
+        "preferredAgent": "antigravity",
+        "model": "auto",
+        "thoughtLevel": "low"
+      }
+    ]
+  },
+  "delivery": {
+    "maxParallel": 2,
+    "timeoutMs": 420000
+  }
+}

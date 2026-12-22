@@ -1,0 +1,132 @@
+{
+  "goal": "为 OMA 修复两个输入边界问题。保留有效输入的现有行为，仅做必要修改。",
+  "mode": "auto",
+  "allowDeepSeek": false,
+  "parallel": 2,
+  "maxRepairs": 1,
+  "maxCalls": 12,
+  "timeoutMs": 900000,
+  "criteria": [
+    "实现当前子任务所要求的行为，保留原有正常输入的结果",
+    "不改变无关接口，不增加外部依赖，不针对用例硬编码"
+  ],
+  "repository": {
+    "project": "oma",
+    "changes": [
+      {
+        "id": "timeout_input",
+        "path": "src/execution/execution-timeout.js",
+        "agent": "codex",
+        "goal": "resolveExecutionTimeoutMs 的输入为纯空白字符串时，也按未配置处理，返回原默认值。保留非空非法值及越界时的错误。",
+        "tests": [
+          {
+            "export": "resolveExecutionTimeoutMs",
+            "args": [
+              {
+                "OMA_EXECUTION_TIMEOUT_MS": "  \t "
+              }
+            ],
+            "expected": 90000
+          },
+          {
+            "export": "resolveExecutionTimeoutMs",
+            "args": [
+              {
+                "OMA_EXECUTION_TIMEOUT_MS": "30000"
+              }
+            ],
+            "expected": 30000
+          },
+          {
+            "export": "resolveExecutionTimeoutMs",
+            "args": [
+              {
+                "OMA_EXECUTION_TIMEOUT_MS": "99"
+              }
+            ],
+            "throws": "RangeError"
+          },
+          {
+            "export": "resolveExecutionTimeoutMs",
+            "args": [
+              {
+                "OMA_EXECUTION_TIMEOUT_MS": "12s"
+              }
+            ],
+            "throws": "TypeError"
+          }
+        ]
+      },
+      {
+        "id": "progress_input",
+        "path": "src/agents/integrations/antigravity/progress-deadline.js",
+        "agent": "antigravity",
+        "goal": "isProgress 判断有效文本前忽略零宽空格 U+200B 和普通空白。只有零宽空格和普通空白的文本不能续时。不改变其他非空内容判断。",
+        "tests": [
+          {
+            "export": "isProgress",
+            "args": [
+              {
+                "sessionUpdate": "agent_message_chunk",
+                "content": {
+                  "type": "text",
+                  "text": " \u200b "
+                }
+              }
+            ],
+            "expected": false
+          },
+          {
+            "export": "isProgress",
+            "args": [
+              {
+                "sessionUpdate": "agent_thought_chunk",
+                "content": {
+                  "type": "text",
+                  "text": "a\u200b "
+                }
+              }
+            ],
+            "expected": true
+          },
+          {
+            "export": "isProgress",
+            "args": [
+              {
+                "sessionUpdate": "tool_call",
+                "content": {
+                  "type": "text",
+                  "text": "abc"
+                }
+              }
+            ],
+            "expected": false
+          }
+        ]
+      }
+    ],
+    "integration": [
+      {
+        "path": "src/agents/integrations/antigravity/progress-deadline.js",
+        "export": "limits",
+        "args": [
+          90000,
+          false
+        ],
+        "expected": {
+          "initialMs": 90000,
+          "idleMs": 45000,
+          "hardMs": 300000
+        }
+      },
+      {
+        "path": "src/execution/execution-timeout.js",
+        "export": "resolveExecutionTimeoutMs",
+        "args": [
+          {}
+        ],
+        "expected": 90000
+      }
+    ]
+  }
+}

@@ -12,7 +12,7 @@ function limits(timeoutMs = initial, configured = Boolean(process.env[EXECUTION_
 function isProgress(update) {
   return ['agent_message_chunk','agent_thought_chunk'].includes(update?.sessionUpdate)
     && update.content?.type === 'text' && typeof update.content.text === 'string'
-    && update.content.text.trim().length > 0;
+    && update.content.text.replace(/\u200b/g, '').trim().length > 0;
 }
 
 // Monotonic time since ACP launch. The timer wakes at the old boundary and

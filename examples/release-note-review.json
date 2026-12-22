@@ -1,0 +1,50 @@
+{
+  "planId": "release-note-review",
+  "goal": "根据发布记录写出一行中文通知，并由另一位智能体独立验收。只使用题面信息。",
+  "delivery": {
+    "maxRepairs": 1,
+    "maxParallel": 2,
+    "timeoutMs": 240000
+  },
+  "tasks": [
+    {
+      "taskId": "note",
+      "role": "researcher",
+      "preferredAgent": "deepseek_harness",
+      "goal": "从下面的发布记录中提取版本号、上线时间和影响范围。记录为「R7，周五 20 点开始，仅影响测试环境」。只输出事实。",
+      "requires": [
+        "reasoning",
+        "structured_response"
+      ],
+      "dependsOn": []
+    },
+    {
+      "taskId": "draft",
+      "role": "owner",
+      "preferredAgent": "antigravity",
+      "goal": "根据上游提取的事实，写一行供测试人员阅读的上线通知，40 个汉字以内。只交付通知正文。",
+      "requires": [
+        "reasoning",
+        "structured_response"
+      ],
+      "dependsOn": [
+        "note"
+      ]
+    },
+    {
+      "taskId": "check",
+      "role": "reviewer",
+      "preferredAgent": "codex",
+      "executionProfile": "reviewer_safe",
+      "requires": [
+        "review",
+        "tool_free_review"
+      ],
+      "reviewsTaskId": "draft",
+      "dependsOn": [
+        "draft"
+      ],
+      "goal": "正文必须包含 R7、周五 20 点、仅影响测试环境三项事实，不得暗示生产环境受影响，单行且不超过 40 个字符。"
+    }
+  ]
+}

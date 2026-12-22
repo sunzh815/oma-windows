@@ -1,0 +1,7 @@
+{
+  "planId": "schema-change",
+  "goal": "旧客户端读取 job_id，新接口希望改成 id。给出兼容方案。每一步都用中文且不超过100字。",
+  "discussion": {
+    "rounds": 1
+  }
+}
