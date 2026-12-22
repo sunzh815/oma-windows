@@ -35,7 +35,7 @@ function inspect(action,spec={}){
         items.push({path:f,sha256:local,status:!id?'localOnly':id===gitHash?'same':'changed'});
       }
     }
-    return {baseCommit,scope:'local runtime modules vs configured local Git HEAD',tracked:items.length,
+    return {baseCommit,deployment:require('./deployment').status(baseCommit,true),scope:'local runtime modules vs configured local Git HEAD',tracked:items.length,
       digest:sha(JSON.stringify(items.map(r=>[r.path,r.sha256]))),differences:items.filter(r=>r.status!=='same')};
   }
   const terms=new Set((goal.toLowerCase().match(/[a-z][\w-]{2,60}/g)||[]).slice(0,20));

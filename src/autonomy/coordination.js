@@ -1,6 +1,6 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path');
-const {lock,read,alive,check,directory}=require('./files');
+const {read,alive,check}=require('./files');
 const {agents}=require('./budget');
 const slot=(root,id)=>path.join(root,'usage','active',id+'.lock');
 function occupied(root){
@@ -10,22 +10,7 @@ function occupied(root){
   }));
 }
 // One slot per CLI across all OMA workflow processes sharing this run store.
-async function acquire(ctx,id,ensure){
-  const p=slot(ctx.root,id);
-  directory(path.dirname(p));
-  let waiting;
-  for(;;){
-    ensure(ctx);
-    const release=lock(p);
-    if(release){
-      try{if(waiting)ctx.event('slot_acquired',{agent:id,waitMs:Date.now()-waiting});}
-      catch(e){release();throw e;}
-      return release;
-    }
-    if(!waiting){waiting=Date.now();ctx.event('slot_wait',{agent:id});}
-    await new Promise(resolve=>setTimeout(resolve,100));
-  }
-}
+const {acquire}=require('./queue');
 function reserveReviews(job,step,purpose){
   const reserve=job.nodes.filter(n=>n.status!=='DONE'&&n.status!=='FAILED'&&
     (n.code||n.review||n.kind==='module')&&!(n===step&&purpose==='review')&&

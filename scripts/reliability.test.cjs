@@ -30,7 +30,7 @@ function fixture(handler,options={}){
    if(name==='oma_validate_plan'){
      const id=task.preferredAgent;
      const model=task.model==='auto'?(id==='codex'?'cx1':'gemini-a'):task.model;
-     const route=id==='deepseek_harness'?{}:{[id==='codex'?'codex':'agy']:{model,thoughtLevel:'medium',quotaState:'available'}};
+     const route=id==='deepseek_harness'?{}:{[id==='codex'?'codex':'agy']:{model,thoughtLevel:task.thoughtLevel==='auto'?'medium':task.thoughtLevel,quotaState:'available'}};
      return {valid:true,resolvedAssignments:[{resolvedAgent:id,...route}]};
    }
    if(name==='oma_run_plan'){
@@ -130,6 +130,7 @@ test('fixed model and explicit effort stay binding even with handoff enabled',as
   const h=fixture(()=>({status:'FAILED',error:{code:'TIMEOUT'}}));
   const r=await h.run({...spec,handoff:true,steps:[{id:'fixed',goal:'x',agent:'antigravity',...opt}]});
   assert.equal(r.calls,1);assert.equal(r.error,'TIMEOUT');
+  for(const [k,v] of Object.entries(opt))assert.equal(h.calls[0][k],v);
  }
 });
 test('a disconnected launcher without a receipt cannot trigger a duplicate charge',async()=>{

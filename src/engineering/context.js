@@ -27,6 +27,11 @@ function material(ctx,s){
     const n=job.nodes.find(t=>t.id===id);
     return {kind:'upstream',id,output:n.output};
   });
+  const board=require('../autonomy/board').capture(ctx,s);
+  if(board){
+    for(const r of [...board.updates].reverse())candidates.push({kind:'notes',id:'board-'+r.id,output:r.text});
+    for(const row of board.peers)candidates.push({kind:'notes',id:'state-'+row.id,output:JSON.stringify(row)});
+  }
   for(const skill of job.skills||[])candidates.push({kind:'skills',id:skill.id,output:skill.instructions});
   for(const note of job.notes)candidates.push({kind:'notes',id:note.id,output:note.text});
   const before=bytes(candidates),seen=new Map(),out={notes:[],skills:[],upstream:[]},omitted=[];

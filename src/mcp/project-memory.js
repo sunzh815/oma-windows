@@ -32,6 +32,7 @@ function preview(){
       fail('INVALID_OMA_REPOSITORY');
     const git=args=>execFileSync('git',['--no-pager','-C',repo,...args],{encoding:'utf8',windowsHide:true,timeout:4000,maxBuffer:65536}).trim();
     if(git(['remote','get-url','origin'])!=='https://github.com/sunzh815/oma-windows.git')fail('INVALID_OMA_REPOSITORY');
+    if(cfg.verifiedCommit&&git(['rev-parse','--verify','HEAD^{commit}'])!==cfg.verifiedCommit)fail('SOURCE_MOVED');
     const subjects=git(['log','--no-show-signature','-20','--format=%h%x09%as%x09%s']);
     for(const line of subjects.split(/\r?\n/)){
       const [hash,date,title]=line.split('\t');
@@ -152,4 +153,4 @@ const tool={name:'oma_project_memory',description:'OMA project only. list/search
     id:{type:'string'},topic:{type:'string'},kind:{type:'string',enum:['note','decision','failure','handoff']},
     ttlDays:{type:'integer'},supersedes:{type:'array',items:{type:'string'}},limit:{type:'integer'},query:{type:'string'},ids:{type:'array',items:{type:'string'}},text:{type:'string',maxLength:700},runId:{type:'string'},taskId:{type:'string'}
   }}};
-module.exports={createMemory,memoryOf,tool};
+module.exports={createMemory,memoryOf,tool,safeText};

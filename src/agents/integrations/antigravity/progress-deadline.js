@@ -20,6 +20,7 @@ function isProgress(update) {
 function watchProgress({clock, budget, expire, schedule=setTimeout, clear=clearTimeout}) {
   const {initialMs,idleMs,hardMs}=budget;
   let due=initialMs, last=null, count=0, timer, stopped=false, reason=null;
+  let lastChunk=null,repeats=0,ignored=0;
   function check(now=clock()) {
     if(stopped) return false;
     if(now<due) return true;
@@ -34,13 +35,20 @@ function watchProgress({clock, budget, expire, schedule=setTimeout, clear=clearT
   function progress(update){
     const now=clock();
     if(!isProgress(update) || !check(now))return;
+    // Ignore duplicate long content. Individual token fragments and short punctuation remain valid.
+    const chunk=update.content.text.replace(/\s+/g,' ').trim();
+    if(chunk.length>=32){
+      const digest=require('node:crypto').createHash('sha256').update(update.sessionUpdate+'\0'+chunk).digest('hex');
+      if(digest===lastChunk){repeats++;ignored++;return;}
+      lastChunk=digest;repeats=0;
+    }else{lastChunk=null;repeats=0;}
     last=now;
     count++;
     due=Math.min(hardMs,Math.max(initialMs,last+idleMs));
   }
   function snapshot(){
     const now=clock();
-    return {...budget,elapsedMs:now,progressEvents:count,lastProgressMs:last,
+    return {...budget,elapsedMs:now,progressEvents:count,repeatEvents:repeats,ignoredRepeats:ignored,lastProgressMs:last,
       idleForMs:last===null?null:now-last,extendedByMs:due-initialMs,
       remainingMs:Math.max(0,due-now),reason};
   }

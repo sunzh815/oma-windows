@@ -1,0 +1,22 @@
+plugins { id 'java' }
+
+def sdk = System.getenv('ANDROID_HOME')
+def api = files(sdk + '/platforms/android-36/android.jar')
+dependencies { compileOnly api }
+tasks.withType(JavaCompile).configureEach { options.release = 17 }
+
+tasks.register('verifyReceipt', JavaExec) {
+    dependsOn classes
+    mainClass = 'oma.Receipt'
+    classpath = sourceSets.main.runtimeClasspath + api
+}
+tasks.register('verifyDex', JavaExec) {
+    dependsOn jar
+    def out = layout.buildDirectory.dir('dex')
+    doFirst { out.get().asFile.mkdirs() }
+    mainClass = 'com.android.tools.r8.D8'
+    classpath = files(sdk + '/build-tools/36.0.0/lib/d8.jar')
+    args '--min-api','26','--lib',api.singleFile.path,'--output',out.get().asFile.path,jar.archiveFile.get().asFile.path
+    doLast { assert new File(out.get().asFile,'classes.dex').length() > 0 }
+}
+check.dependsOn verifyReceipt, verifyDex

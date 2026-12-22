@@ -1,0 +1,51 @@
+{
+  "tools": {},
+  "profiles": {
+    "node": {
+      "files": [
+        "src/agents/integrations/antigravity/progress-deadline.js",
+        "src/execution/execution-timeout.js",
+        "scripts/input-recovery.test.cjs"
+      ]
+    },
+    "typescript": {
+      "base": "examples/checks/typescript",
+      "files": [
+        "examples/checks/typescript/receipt.ts",
+        "examples/checks/typescript/tsconfig.json"
+      ],
+      "entry": "receipt.ts"
+    },
+    "python": {
+      "base": "examples/checks/python",
+      "files": [
+        "examples/checks/python/test_budget.py"
+      ]
+    },
+    "gradle": {
+      "base": "examples/checks/gradle",
+      "files": [
+        "examples/checks/gradle/settings.gradle",
+        "examples/checks/gradle/build.gradle",
+        "examples/checks/gradle/src/main/java/oma/Receipt.java"
+      ]
+    },
+    "web": {
+      "base": "examples/checks/web",
+      "files": [
+        "examples/checks/web/index.html"
+      ],
+      "click": "#inspect",
+      "target": "#status",
+      "expected": "已核对"
+    },
+    "flutter": {
+      "base": "examples/checks/flutter",
+      "files": [
+        "examples/checks/flutter/pubspec.yaml",
+        "examples/checks/flutter/lib/receipt.dart",
+        "examples/checks/flutter/test/receipt_test.dart"
+      ]
+    }
+  }
+}

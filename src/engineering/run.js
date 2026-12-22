@@ -66,7 +66,7 @@ async function implement(ctx,s){
         '仅输出 JSON {"edits":[{"find":"原文件中精确且唯一的文本","replace":"替换文本"}]}，转义引号换行和反斜线。'+
         '按顺序从原始文件应用。新文件第一项 find 为空字符串。不要重复输出未改动的全文。'+
         json({goal:j.options.goal,task:s.goal,path:f,source:base,tests:known(ctx,s),
-          previousFindings:s.feedback,notes:j.notes.map(r=>r.text),skills:j.skills?.map(x=>x.instructions)});
+          board:require('../autonomy/board').capture(ctx,s),previousFindings:s.feedback,notes:j.notes.map(r=>r.text),skills:j.skills?.map(x=>x.instructions)});
       const result=await invoke(ctx,s,'work',task);
       s.owner=result.agent;s.resolvedModel=result.model;
       try{s.draft=repo.edits(base,result.text);}
@@ -74,6 +74,7 @@ async function implement(ctx,s){
       ctx.save();
     }
     ensure(ctx);
+    require('../autonomy/monitor').checkDraft(ctx,s);
     if(!issue){
       const modules={...source.modules,[f]:s.draft};
       const tests=known(ctx,s);
@@ -94,6 +95,7 @@ async function implement(ctx,s){
         const open=cases.pending(s);
         cases.resolve(s,JSON.parse(jsonText(r.text)),s.reviewResult);
         if(open.length)ctx.event('case_decisions',{step:s.id,decisions:open.map(f=>({id:f.id,status:f.status}))});
+        if(result.verdict==='NEEDS_FIX')ctx.event('review_repair',{step:s.id});
         if(result.verdict==='NEEDS_FIX')issue={checks:result.checks,counterexamples:open.filter(r=>r.status==='required').map(r=>r.test),previous:s.draft};
       }
     }
@@ -108,6 +110,7 @@ async function implement(ctx,s){
       s.output=s.draft;delete s.draft;delete s.feedback;
       ctx.event('branch_ready',{step:s.id,tests:tests.length});return;
     }
+    require('../autonomy/monitor').reject(s);
     s.feedback=issue;
     check((s.repairs||0)<j.options.maxRepairs,'REPAIR_LIMIT');
     s.repairs=(s.repairs||0)+1;

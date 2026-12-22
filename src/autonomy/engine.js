@@ -25,9 +25,10 @@ function summary(j,full=false){
   const totals={};
   for(const c of j.calls)totals[c.agent]=(totals[c.agent]||0)+1;
   const ids=new Set(j.nodes.flatMap(n=>n.needs));
-  return {jobId:j.jobId,status:j.status,revision:j.revision,error:j.error,mode:j.options.mode,
+  return {jobId:j.jobId,status:j.status,revision:j.revision,error:j.error,mode:j.options.mode,strategy:j.strategy,priority:j.options.priority,
     ...(j.bundle&&j.status==='SUCCEEDED'?{bundle:j.bundle}:{}),repository:j.repository,
     deadline:new Date(j.deadline).toISOString(),unattended:!!j.options.unattended,
+    observations:j.calls.filter(a=>a.progress||a.modelEvidence).map(a=>({step:a.step,purpose:a.purpose,agent:a.agent,status:a.status,progress:a.progress,evidence:a.modelEvidence})),
     calls:j.calls.length,maxCalls:j.options.maxCalls,byAgent:totals,parallel:j.capacity,
     skillIds:j.skills?.map(x=>x.id),memoryIds:j.notes.map(n=>n.id),steps:j.nodes.map(s=>({
       id:s.id,kind:s.kind,needs:s.needs,status:s.status,priority:s.priority,agent:s.owner,
@@ -36,7 +37,7 @@ function summary(j,full=false){
       ...(full&&{goal:s.goal,handoffs:s.handoffs,consultation:s.consultation,casebook:s.casebook,context:s.context,challenge:s.challenge,challenger:s.challenger,sourceHash:s.tree?.sha256,baseline:s.before,reviewResult:s.reviewResult,testEvidence:s.evidence,feedback:s.feedback})
     })),outputs:j.nodes.filter(n=>!ids.has(n.id)&&n.status==='DONE'&&n.kind!=='planner')
       .map(n=>({id:n.id,...(n.artifact?{artifact:n.artifact}:{text:n.output})})),
-    ...(full?{metrics:require('../engineering/metrics').metrics([j]),reliability:j.reliability,events:j.events,attempts:j.calls,usageAtStart:j.initialUsage,usageAtEnd:j.lastUsage,reportPath:j.reportPath}:
+    ...(full?{collaboration:require('../engineering/value').outcomes(j),metrics:require('../engineering/metrics').metrics([j]),reliability:j.reliability,events:j.events,attempts:j.calls,usageAtStart:j.initialUsage,usageAtEnd:j.lastUsage,reportPath:j.reportPath}:
       {recent:j.events.slice(-4)})};
 }
 function revise(j,cmd,dir){
@@ -110,9 +111,9 @@ async function run(deps,id){
         const activeIds=deps.memory.activeIds();
         check(j.notes.every(n=>activeIds.includes(n.id)),'MEMORY_CHANGED');
       },
-      async refresh(){
-        if(ctx.caps&&Date.now()-cachedAt<60000)return;
-        if(!pending)pending=deps.call('oma_get_capabilities',{}).then(c=>{
+      async refresh(force=false){
+        if(!force&&ctx.caps&&Date.now()-cachedAt<60000)return;
+        if(!pending)pending=deps.call('oma_get_capabilities',force?{refreshUsage:true}:{}).then(c=>{
           j.lastUsage=c.resourceUsage;ctx.caps=c;cachedAt=Date.now();
           j.capacity=parallel(c,j.options.parallel);
         }).finally(()=>pending=null);
@@ -204,6 +205,7 @@ async function run(deps,id){
         }catch{event('memory_skipped');}
       }
     }
+    j.options.priority=require('./queue').priority(dir,j.options.priority);
     report(j,dir);save();return summary(j);
   }finally{release();}
 }

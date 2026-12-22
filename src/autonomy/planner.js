@@ -29,11 +29,14 @@ function steps(rows,model=false){
 }
 function normalize(raw){
   keys(raw,['goal','mode','criteria','steps','planner','parallel','maxCalls','maxRepairs','timeoutMs',
-    'memory','unattended','allowDeepSeek','handoff','consult','code','maxChars','review','compete','repository','challenge','adaptive','contextBytes','skills']);
+    'memory','unattended','allowDeepSeek','handoff','consult','modelEvidence','priority','waitForQuota','shared','code','maxChars','review','compete','repository','challenge','adaptive','contextBytes','skills']);
   const o=structuredClone(raw);
   o.goal=text(o.goal,6000);o.mode??='auto';o.planner??='auto';
   check(modes.includes(o.mode)&&['auto','local','model'].includes(o.planner),'UNKNOWN_MODE');
-  for(const k of ['unattended','allowDeepSeek','handoff','consult','review','compete'])if(o[k]!==undefined)check(typeof o[k]==='boolean','INVALID_SWITCH');
+  for(const k of ['unattended','allowDeepSeek','handoff','consult','shared','waitForQuota','review','compete'])if(o[k]!==undefined)check(typeof o[k]==='boolean','INVALID_SWITCH');
+  o.modelEvidence??='report';o.priority??='normal';
+  check(['report','observed','confirmed'].includes(o.modelEvidence),'INVALID_EVIDENCE');
+  check(['urgent','normal','background'].includes(o.priority),'INVALID_PRIORITY');
   if(o.repository!==undefined){
     check(!o.code&&!o.steps&&!o.compete&&o.planner!=='model'&&o.review!==false,'CONFLICTING_PLAN');
     require('../engineering/repository').validate(o.repository);
@@ -74,7 +77,7 @@ function build(o,c){
   const capacity=parallel(c,o.parallel);
   const rich=routes(c,{allowDeepSeek:false}).filter(x=>x.state==='available').length>1;
   const compete=o.compete??(o.mode==='expert'||o.mode==='quality'&&!!o.code||
-    o.mode==='auto'&&rich&&hard&&o.maxCalls>=6&&/重要|高风险|慎重|多套|最优|关键决策|竞争|比选/.test(o.goal));
+    o.mode==='auto'&&!o.shared&&rich&&hard&&o.maxCalls>=6&&/重要|高风险|慎重|多套|最优|关键决策|竞争|比选/.test(o.goal));
   const review=o.review??(o.mode==='quality'||o.mode==='auto'&&hard);
   let nodes=[];
   if(o.repository){
@@ -89,6 +92,17 @@ function build(o,c){
   else if(o.planner==='model'||o.planner==='auto'&&(ambiguous||hard&&o.mode==='quality')&&
       !['economy','fast'].includes(o.mode)&&o.maxCalls>=5)nodes=[node('planner','planner',o.goal,[],{review:false})];
   else nodes=[node('answer','work',o.goal,[],{review})];
+  check(!o.shared||!nodes.some(n=>n.kind==='judge'),'SHARED_BLIND_CONFLICT');
+  // Only AGY exposes a session receipt. Reject impossible independent checks before any paid call.
+  if(o.modelEvidence==='confirmed'){
+    const independent=nodes.some(n=>n.review||n.code||n.kind==='planner'&&o.review!==false)||
+      o.consult||o.challenge==='on'||hard&&o.adaptive!==false&&o.challenge!=='off'&&!['fast','economy'].includes(o.mode)&&nodes.some(n=>n.kind==='work'||n.kind==='planner');
+    check(!independent,'INDEPENDENT_EVIDENCE_UNAVAILABLE');
+  }
+  for(const n of nodes){
+    const fixed=n.agent&&(!o.handoff||n.model&&n.model!=='auto'||n.thoughtLevel&&n.thoughtLevel!=='auto');
+    if(fixed&&o.modelEvidence!=='report')check(n.agent!=='deepseek_harness'&&(o.modelEvidence!=='confirmed'||n.agent==='antigravity'),'INCOMPATIBLE_MODEL_EVIDENCE');
+  }
   const minimumCalls=o.repository?o.repository.changes.length*(o.challenge==='off'?2:3):nodes[0].kind==='planner'?3+Number(o.review!==false):
     nodes.reduce((n,s)=>n+1+Number(!!s.code||!!s.review),0);
   check(o.maxCalls>=minimumCalls,'INSUFFICIENT_CALL_BUDGET');
@@ -115,7 +129,7 @@ function change(graph,id,patch){
   for(const s of graph){
     if(!dirty.has(s.id)&&!s.needs.some(d=>dirty.has(d)))continue;
     dirty.add(s.id);
-    for(const key of ['draft','output','reviewResult','artifact','result','comparison','error','owner','resolvedModel','repairs','feedback','evidence','rejected','order','retries','retryAfter','before','tree','examined','proofs','repositoryBundle','suggestions','disputed','challenger','addedTests','challenge','context','failedBaseline','counters','consultation','handoffs'])delete s[key];
+    for(const key of ['draft','output','reviewResult','artifact','result','comparison','error','owner','resolvedModel','repairs','feedback','evidence','rejected','order','retries','retryAfter','before','tree','examined','proofs','repositoryBundle','suggestions','disputed','challenger','addedTests','challenge','context','failedBaseline','counters','consultation','handoffs','rejectedHashes','sharedInput'])delete s[key];
     s.status='PENDING';
   }
   return [...dirty];

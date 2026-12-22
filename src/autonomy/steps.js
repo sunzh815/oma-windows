@@ -120,6 +120,7 @@ async function work(ctx,s){
       ctx.save();
     }
     ensure(ctx);
+    require('./monitor').checkDraft(ctx,s);
     let issue=null;
     if(s.code){
       s.evidence=await code.run(s.draft,s.code.tests);ensure(ctx);
@@ -135,7 +136,7 @@ async function work(ctx,s){
     if(!issue&&(s.review||s.code)){
       s.reviewResult=await review(ctx,s);ensure(ctx);
       if(s.reviewResult.verdict==='BLOCK')fail('REVIEW_BLOCKED');
-      if(s.reviewResult.verdict!=='PASS')issue=s.reviewResult;
+      if(s.reviewResult.verdict!=='PASS'){issue=s.reviewResult;ctx.event('review_repair',{step:s.id});}
     }
     if(!issue){
       if(s.code){
@@ -145,6 +146,7 @@ async function work(ctx,s){
       s.output=s.draft;delete s.draft;delete s.rejected;delete s.feedback;
       return;
     }
+    require('./monitor').reject(s);
     s.feedback=issue;
     check((s.repairs||0)<o.maxRepairs,'REPAIR_LIMIT');
     s.repairs=(s.repairs||0)+1;s.rejected=s.draft;delete s.draft;delete s.reviewResult;

@@ -1,6 +1,7 @@
 'use strict';
 const budget=require('./budget');
 const coord=require('./coordination');
+const monitor=require('./monitor');
 const {check,fail}=require('./files');
 const {sha}=require('./code');
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -23,7 +24,7 @@ function textTask(o,id,prompt,agent,override){
 }
 async function probe(ctx,s,purpose,prompt,id,opts){
   const fixed=purpose==='work'&&s.agent===id;
-  const override=fixed?s:{};
+  const override=fixed||purpose==='work'&&!s.agent?s:{};
   let plan=textTask(ctx.job.options,s.id,prompt,id,override);
   const validate=plan=>ctx.call('oma_validate_plan',{plan});
   let v=await validate(plan);
@@ -43,6 +44,11 @@ async function probe(ctx,s,purpose,prompt,id,opts){
   }
   if(model){
     check(model.quotaState!=='empty','QUOTA_EXHAUSTED');
+    if(override.model&&override.model!=='auto'&&override.model!==model.model){
+      const matches=(id==='codex'?ctx.caps.codexTextRouting:ctx.caps.agyTextRouting)?.models||[];
+      check(!matches.some(m=>m.id===override.model),'MODEL_MISMATCH');
+    }
+    if(override.thoughtLevel&&override.thoughtLevel!=='auto')check(model.thoughtLevel===override.thoughtLevel,'MODEL_MISMATCH');
     plan.tasks[0].model=model.model;
     if(model.thoughtLevel)plan.tasks[0].thoughtLevel=model.thoughtLevel;
   }
@@ -52,6 +58,7 @@ async function settle(ctx,attempt,initial){
   let run=initial;
   let cancelled=false,cancelAt;
   while(run&&!terminal.has(run.status)){
+    monitor.progress(ctx,attempt,run);
     if(ctx.stop||Date.now()>=ctx.job.deadline){
       if(!cancelled){
         cancelled=true;cancelAt=Date.now();
@@ -71,6 +78,7 @@ async function settle(ctx,attempt,initial){
   check(r?.status==='SUCCESS'&&r.output?.trim(),'EMPTY_RESULT');
   check(Buffer.byteLength(r.output)<=48000,'OUTPUT_LIMIT');
   attempt.usage=run.executionUsage;
+  monitor.verify(ctx,attempt,r);
   attempt.status='SUCCEEDED';delete attempt.error;
   attempt.finishedAt=Date.now();
   ctx.save();
@@ -89,7 +97,8 @@ async function reconcile(ctx){
       await settle(ctx,a,run);
       ctx.event('recovered_result',{step:a.step,agent:a.agent});
     }catch(e){
-      a.status=a.terminal&&a.terminal!=='SUCCEEDED'?'FAILED':'UNCONFIRMED';a.error=cleanError(e);ctx.save();
+      a.status=a.terminal&&(a.terminal!=='SUCCEEDED'||['MODEL_UNVERIFIED','MODEL_MISMATCH'].includes(cleanError(e)))?'FAILED':'UNCONFIRMED';
+      a.error=cleanError(e);ctx.save();
       if(!a.terminal||a.terminal==='SUCCEEDED'||ctx.stop)throw e;
     }finally{release();}
   }
@@ -109,7 +118,16 @@ async function invoke(ctx,s,purpose,prompt,opts={}){
   const preferred=purpose==='work'&&s.agent;
   const fixed=preferred&&(!o.handoff||s.model&&s.model!=='auto'||s.thoughtLevel&&s.thoughtLevel!=='auto');
   const busy=coord.occupied(ctx.root);
-  const order=budget.routes(ctx.caps,o,ctx.loads,opts.exclude||[],job.reliability).filter(r=>!fixed||r.id===preferred);
+  const eligible=r=>(!fixed||r.id===preferred)&&
+    (purpose!=='work'||!s.thoughtLevel||s.thoughtLevel==='auto'||r.id!=='deepseek_harness')&&
+    (o.modelEvidence!=='confirmed'||r.id==='antigravity')&&
+    (!['observed','confirmed'].includes(o.modelEvidence)||r.id!=='deepseek_harness');
+  const routes=()=>budget.routes(ctx.caps,o,ctx.loads,opts.exclude||[],job.reliability).filter(eligible);
+  let order=routes();
+  if(o.waitForQuota&&!order.some(r=>r.id!=='deepseek_harness')){
+    await require('./queue').waitForQuota(ctx,['codex','antigravity'].filter(id=>!opts.exclude?.includes(id)&&eligible({id})),ensure);
+    order=routes();
+  }
   const previous=job.calls.findLast(a=>a.signature===signature&&a.status==='FAILED');
   const rank=r=>r.id==='deepseek_harness'&&preferred!==r.id?100:
     (previous?.agent===r.id?40:0)+(busy[r.id]?10:0)-(r.id===preferred?20:r.id===opts.prefer?2:0);

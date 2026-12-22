@@ -65,6 +65,8 @@ node scripts/api-review.cjs --run
 
 ## MCP 工具
 
+同一台电脑上有多个助手在派任务时，可以先查 `queue`，再把急件调到前面。想确认 Codex 启动时用了哪个模型，或 AGY 有没有切到指定的推理深度，查看任务报告中的 `observations`。详见[调度与执行核验](OMA-调度与执行核验.md)。
+
 [工作流与工程验收](OMA-接管与验收.md)介绍了任务接管、反例复测、额度预留和隐藏测试。
 
 [服务入口](scripts/oma-mcp-stdio.js)通过标准输入输出与客户端通信。运行较长的计划时，可以给 `oma_run_plan` 传入 `waitForCompletion: false`，随后用返回的 `runId` 查询进度。

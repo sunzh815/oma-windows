@@ -54,7 +54,10 @@ function validate(spec){
   return spec;
 }
 function location(){
-  const source=fs.existsSync(sourceFile)?read(sourceFile).omaRepository:path.resolve(__dirname,'../..');
+  const source=fs.existsSync(sourceFile)?read(sourceFile).omaRepository:undefined;
+  return validateLocation(source??path.resolve(__dirname,'../..'));
+}
+function validateLocation(source){
   check(typeof source==='string'&&path.isAbsolute(source)&&fs.lstatSync(source).isDirectory()&&fs.existsSync(path.join(source,'.git'))&&
     fs.lstatSync(path.join(source,'.git')).isDirectory(),'INVALID_OMA_REPOSITORY');
   check(git(source,['remote','get-url','origin']).trim()===origin,'INVALID_OMA_REPOSITORY');return source;
@@ -62,7 +65,9 @@ function location(){
 function pin(o){
   validate(o);
   const source=location(),head=git(source,['rev-parse','--verify','HEAD^{commit}']).trim();
-  check(/^[a-f0-9]{40,64}$/.test(head),'INVALID_BASE_REVISION');return head;
+  check(/^[a-f0-9]{40,64}$/.test(head),'INVALID_BASE_REVISION');
+  const pin=require('./deployment').readConfig().verifiedCommit;
+  check(!pin||pin===head,'SOURCE_MOVED');return head;
 }
 function safeFile(root,rel,optional=false){
   let p=root;
@@ -180,4 +185,4 @@ function syntaxCheck(repo,dir,files){
   const allowed=Object.fromEntries(files.map(f=>[f,sha(fs.readFileSync(safeFile(dir,f)))]));
   return require('./audit').verifyTree(repo,dir,names,allowed);
 }
-module.exports={location,git,validate,relative,validateCase,pin,prepare,edits,stage,combine,publish,syntaxCheck};
+module.exports={location,validateLocation,git,validate,relative,validateCase,pin,prepare,edits,stage,combine,publish,syntaxCheck};
