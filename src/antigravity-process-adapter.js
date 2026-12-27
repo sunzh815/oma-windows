@@ -63,10 +63,19 @@ function launcherError(message, code = "LAUNCHER_PROTOCOL_ERROR") {
   return { code, message: String(message || "Unknown launcher error") };
 }
 
+// The read-only version probe can stall on a Windows cold start. Never retry a task here.
+function probeAgyVersion(executable, env, run = execFileSync) {
+  const read = timeout => run(executable, ["--version"], { env, encoding: "utf8", windowsHide: true, timeout }).trim();
+  try { return read(10_000); } catch (error) {
+    if (error.code !== "ETIMEDOUT") throw error;
+    return read(15_000);
+  }
+}
+
 function getAntigravityRuntimeIdentity(options = {}) {
   const env = resolveAgyEnvironment(options.env || process.env);
   const resolved = resolveAntigravityExecutable({ registryExecutable: options.registryExecutable, env });
-  const version = execFileSync(resolved.executable, ["--version"], { env, encoding: "utf8", windowsHide: true, timeout: 10_000 }).trim();
+  const version = probeAgyVersion(resolved.executable, env);
   const fingerprint = `sha256:${createHash("sha256").update(fs.readFileSync(resolved.executable)).digest("hex")}`;
   return { executable: resolved.executable, executableSource: resolved.source, version, runtimeVersion: version, runtimeFingerprint: fingerprint, platform: process.platform, commandTool: "none", adapter: "AntigravityProcessAdapter", transport: "direct-process" };
 }
@@ -81,6 +90,7 @@ class AntigravityProcessAdapter {
     this.killTree = options.killTree || taskkill;
     this.runtimeHealth = options.runtimeHealth || new AgyRuntimeHealth({ stateFile: path.join(options.root || process.cwd(), "work", "runtime-health", "antigravity.json") });
     this.runtimeIdentity = null;
+    this.identityProvider = options.identityProvider || getAntigravityRuntimeIdentity;
     this.warmNetwork = typeof options.warmNetwork === "function" ? options.warmNetwork : defaultWarmNetwork;
     this.reviewJobManager = options.reviewJobManager || new AgyRuntimeJobManager({ root: options.root || process.cwd(), env: this.env, registryExecutable: this.registry.executable });
     this.activeReviewJobs = new Map();
@@ -92,10 +102,12 @@ class AntigravityProcessAdapter {
     try {
       if (!this.runtimeHealth.canDispatch()) return { status: "ERROR", error: launcherError("Antigravity runtime is blocked pending manual authentication", "AGENT_RUNTIME_UNAVAILABLE"), details: { code: "AGENT_RUNTIME_UNAVAILABLE", reason: "AUTH_BLOCKED", runtimeHealth: this.runtimeHealth.snapshot() } };
       if (!fs.existsSync(this.launcherPath)) throw new Error(`Launcher not found: ${this.launcherPath}`);
-      const runtime = this.runtimeIdentity || getAntigravityRuntimeIdentity({ registryExecutable: this.registry.executable, env: this.env });
+      const runtime = this.runtimeIdentity || this.identityProvider({ registryExecutable: this.registry.executable, env: this.env });
       this.runtimeIdentity = runtime;
       return { status: "SUCCESS", launcherPath: this.launcherPath, resolvedExecutable: runtime.executable, executableSource: runtime.executableSource, runtime, runtimeHealth: this.runtimeHealth.snapshot() };
     } catch (error) {
+      // Fail this check, but leave the next check free to re-probe without a login.
+      if (error.code === "ETIMEDOUT") return { status: "ERROR", error: launcherError("AGY version probe timed out", "AGY_VERSION_TIMEOUT") };
       this.runtimeHealth.markUnavailable({ code: error instanceof AntigravityExecutableError ? error.code : "LAUNCHER_PROCESS_ERROR" });
       return { status: "ERROR", error: launcherError(error.message, error instanceof AntigravityExecutableError ? error.code : "LAUNCHER_PROCESS_ERROR") };
     }
@@ -520,4 +532,4 @@ function createOmaAdapter(processAdapter, defaults = {}) {
   };
 }
 
-module.exports = { AntigravityProcessAdapter, classifyAntigravityError, createOmaAdapter, defaultWarmNetwork, getAntigravityRuntimeIdentity, normalizeUsage, taskkill };
+module.exports = { AntigravityProcessAdapter, classifyAntigravityError, createOmaAdapter, defaultWarmNetwork, getAntigravityRuntimeIdentity, probeAgyVersion, normalizeUsage, taskkill };
