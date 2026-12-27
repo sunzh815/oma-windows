@@ -170,12 +170,28 @@ test('live pause cancels pending work, priority affects order after resume, canc
  await until(async()=>(await c.request('status',job.jobId)).status==='CANCELLED');
  await assert.rejects(c.request('resume',job.jobId),/CANNOT_RESUME/);
 });
-test('deadline stops running task and never rolls budget forward on resume',async()=>{
- const h=fixture(()=>({status:'RUNNING'}));
+test('deadline stops running task and never rolls budget forward on resume',{timeout:30000},async t=>{
+ // Advance the clock at dispatch. Slow disk writes before dispatch must not turn
+ // this into the separate case where the task expires before it ever starts.
+ let now=Date.now();
+ t.mock.method(Date,'now',()=>now);
+ const h=fixture(()=>{now+=1000;return {status:'RUNNING'};});
  const a=await h.run({...spec,timeoutMs:1000});
  assert.equal(a.error,'TIME_LIMIT');assert.equal(a.calls,1);
  assert.equal([...h.runs.values()][0].status,'CANCELLED');
  await assert.rejects(h.request('resume',a.jobId),/BUDGET_EXPIRED/);
+});
+test('deadline reached before dispatch consumes no calls',{timeout:30000},async t=>{
+ let now=Date.now();
+ t.mock.method(Date,'now',()=>now);
+ const h=fixture(()=>assert.fail('expired job dispatched'));
+ const original=h.deps.call;
+ h.deps.call=(name,args)=>{
+   if(name==='oma_validate_plan')now+=1000;
+   return original(name,args);
+ };
+ const a=await h.run({...spec,timeoutMs:1000});
+ assert.equal(a.error,'TIME_LIMIT');assert.equal(h.calls.length,0);
 });
 test('recovery after abandoned lease keeps finished outputs and does not create a second active owner',async()=>{
  const launches=[];
