@@ -16,8 +16,8 @@ const { ScopedProcessTracker, sameProcess } = require('./scoped-process-tracker'
 const { detectInteractiveState, isLocationEligibilityRejection, redactDiagnosticText } = require('./runtime-signals');
 
 const {watchProgress,limits,track}=require('./progress-deadline');
-const VERSION = '1.6.1';
-const FINGERPRINT = 'd198efc2f2b164e5f8662646967354df2ff73f7d36180ff4d5d9833a2190060b';
+const VERSION = '1.6.4';
+const FINGERPRINT = 'a96005a611213c9136a0d54c3b842076c2ee93ee7fd40455e24bd84da1203018';
 const sha = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 const failure = (code, message = code) => Object.assign(new Error(message), { code });

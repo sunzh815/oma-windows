@@ -1,6 +1,6 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path');
-const {runAgyText}=require('../agents/integrations/antigravity/acp-client');
+const {runAgyText}=require('../agents/integrations/antigravity/adaptive-acp-client');
 const {parseCatalog}=require('../plan/agy-text-policy');
 const root=path.resolve(__dirname,'../../work/diagnostics/agy-catalog');
 const ttl=60000;

@@ -1,7 +1,11 @@
 "use strict";
 
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
-const { runAgyText, VERSION, FINGERPRINT } = require('./acp-client');
+const { VERSION, FINGERPRINT } = require('./acp-client');
+// The text-only lane has its own release pin. A CLI upgrade cannot qualify other transports.
+function releaseFor(profile) {
+  return profile === TEXT_PROFILE.scope.profile ? require('./adaptive-acp-client') : require('./acp-client');
+}
 const { resolveAntigravityExecutable } = require('../../../antigravity-executable');
 const { AgyRuntimeHealth, isAgyAuthFailure } = require('./runtime-health');
 const { makeReviewPrompt, parseReviewResponse, assessToolFreeObservability } = require('../../../workflow/tool-free-review');
@@ -25,6 +29,9 @@ function profileForId(id) {
 function bindConfigurationToProfile(baseConfig, id) {
   const profile = profileForId(id);
   if (profile === LEGACY_PROFILE) return baseConfig;
+  const text = releaseFor(id);
+  if (baseConfig.acpRelease?.version===VERSION && baseConfig.acpRelease.sha256===FINGERPRINT)
+    baseConfig={...baseConfig, acpRelease:{version:text.VERSION,sha256:text.FINGERPRINT}};
   return { ...baseConfig, acpTextProfile: { id, requiredConfig: profile.requiredConfig } };
 }
 const rootDefault = path.resolve(__dirname, '../../../..');
@@ -39,6 +46,7 @@ function configurationBinding() {
 }
 function same(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
 function getAcpRuntimeIdentity({ executable = resolveAntigravityExecutable().executable, profile = SCOPE.profile } = {}) {
+  const { VERSION, FINGERPRINT } = releaseFor(profile);
   if (digest(executable) !== `sha256:${FINGERPRINT}`) throw Object.assign(new Error('Pinned ACP executable changed'), { code: 'ACP_RUNTIME_FINGERPRINT_MISMATCH' });
   return { executable, version: VERSION, runtimeVersion: VERSION, runtimeFingerprint: `sha256:${FINGERPRINT}`, platform: process.platform, commandTool: 'agy acp;profile=' + profileForId(profile).scope.profile, transport: 'acp', adapter: 'AntigravityAcpAdapter', bindingStatus: 'VALID' };
 }
@@ -55,13 +63,16 @@ class AntigravityAcpAdapter {
     this.identityProvider = options.identityProvider || (profile => getAcpRuntimeIdentity({ executable: this.executable, profile }));
     this.configProvider = options.configProvider || configurationBinding;
     this.approvedConfigBinding = options.approvedConfigBinding || (() => this.registry.configBinding);
-    this.runner = options.runner || runAgyText;
+    this.runner = options.runner;
     this.runtimeHealth = options.runtimeHealth || new AgyRuntimeHealth({ stateFile: path.join(this.root, 'work/runtime-health/antigravity-acp.json') });
     this.active = new Map();
   }
   healthCheck() {
     try {
-      if (!this.runtimeHealth.canDispatch()) return this.unavailable('AUTH_BLOCKED');
+      if (!this.runtimeHealth.canDispatch()) {
+        const state = this.getRuntimeHealth();
+        return this.unavailable(state.status === 'UNAVAILABLE' ? state.lastFailure?.code || 'ACP_RUNTIME_UNAVAILABLE' : 'AUTH_BLOCKED');
+      }
       const approved = this.approvedConfigBinding();
       if (!this.qualification && !approved) return this.unavailable('ACP_CONFIG_NOT_APPROVED_OR_CHANGED');
       const profile = profileForId(this.getProfileId());
@@ -98,7 +109,8 @@ class AntigravityAcpAdapter {
     let result;
     try {
       const beforeConfig = this.configProvider();
-      result = await this.runner({ executable: health.runtime.executable || this.executable, expectedFingerprint: FINGERPRINT, workRoot: this.workRoot, prompt, timeoutMs, signal: controller.signal, auditResponse: true, boundedPrompt: review, includeDefaultCustomizations: false, sessionConfig: profile.sessionConfig, requiredSessionConfig: profile.requiredConfig, validateResponse: review ? text => { parsed = parseReviewResponse(text); return parsed.valid; } : undefined });
+      const release = releaseFor(profile.scope.profile);
+      result = await (this.runner || release.runAgyText)({ executable: health.runtime.executable || this.executable, expectedFingerprint: release.FINGERPRINT, workRoot: this.workRoot, prompt, timeoutMs, signal: controller.signal, auditResponse: true, boundedPrompt: review, includeDefaultCustomizations: false, sessionConfig: profile.sessionConfig, requiredSessionConfig: profile.requiredConfig, validateResponse: review ? text => { parsed = parseReviewResponse(text); return parsed.valid; } : undefined });
       if (!same(beforeConfig, this.configProvider()) || this.getProfileId() !== profile.scope.profile
         || (!this.qualification && !same(bindConfigurationToProfile(beforeConfig, profile.scope.profile), this.approvedConfigBinding()))) {
         result = { ...result, status: 'ERROR', response: '', error: { code: 'ACP_CONFIG_CHANGED_DURING_TASK', message: 'Configuration changed during task' } };

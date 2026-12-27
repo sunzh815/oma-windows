@@ -3,7 +3,7 @@
 const fs = require("node:fs");
 const { createHash } = require("node:crypto");
 const { configurationBinding, TEXT_PROFILE } = require("./acp-adapter");
-const { VERSION, FINGERPRINT } = require("./acp-client");
+const { VERSION, FINGERPRINT } = require("./adaptive-acp-client");
 
 const configKey = "config/config.json";
 const digest = bytes => "sha256:" + createHash("sha256").update(bytes).digest("hex");

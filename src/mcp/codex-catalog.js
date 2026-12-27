@@ -64,15 +64,37 @@ function inspect(adapter) {
   });
 }
 
+// A provider refusal applies to the current CLI environment only. Never retry a worker task.
+const refusals=new WeakMap();
+function refused(adapter,id,result) {
+  if(!validId(id)||result?.status!=='ERROR')return false;
+  const failed=result.metadata?.events?.some(e=>{
+    if(e?.type!=='turn.failed')return false;
+    try{
+      const err=JSON.parse(e.error.message)?.error;
+      return err?.code==='model_not_found'&&err.message?.includes("'"+id+"'");
+    }catch{return false;}
+  });
+  if(!failed)return false;
+  if(!refusals.has(adapter))refusals.set(adapter,new Map());
+  refusals.get(adapter).set(id,Date.now()+3600000);return true;
+}
+function available(adapter,snapshot){
+  const blocked=refusals.get(adapter);
+  if(!blocked)return snapshot;
+  const models=snapshot.models.filter(m=>!(blocked.get(m.id)>Date.now()));
+  if(!models.length)throw Error('CODEX_EMPTY_CATALOG');
+  return {...snapshot,models,defaultModel:models.some(m=>m.id===snapshot.defaultModel)?snapshot.defaultModel:models[0].id};
+}
 function makeCatalog(adapter) {
   let cached,reading;
   return async function catalog(refresh=false) {
-    if(!refresh && cached && Date.now()-Date.parse(cached.observedAt)<60000)return cached;
+    if(!refresh && cached && Date.now()-Date.parse(cached.observedAt)<60000)return available(adapter,cached);
     if(!reading){
       cached=null;
       reading=inspect(adapter).then(value=>cached=value).finally(()=>{reading=null;});
     }
-    return reading;
+    return available(adapter,await reading);
   };
 }
-module.exports={makeCatalog,inventory};
+module.exports={makeCatalog,inventory,refused,available};
