@@ -64,7 +64,11 @@ function launcherError(message, code = "LAUNCHER_PROTOCOL_ERROR") {
 }
 
 // The read-only version probe can stall on a Windows cold start. Never retry a task here.
-function probeAgyVersion(executable, env, run = execFileSync) {
+function probeAgyVersion(executable, env, run = execFileSync, fingerprint) {
+  // The signed release was checked with --version and ACP initialize at release time.
+  // Re-read the executable before matching it. Never infer a version from a path.
+  const pin = require("./agents/integrations/antigravity/acp-client");
+  if (fingerprint === "sha256:" + pin.FINGERPRINT) return pin.VERSION;
   const read = timeout => run(executable, ["--version"], { env, encoding: "utf8", windowsHide: true, timeout }).trim();
   try { return read(10_000); } catch (error) {
     if (error.code !== "ETIMEDOUT") throw error;
@@ -75,8 +79,8 @@ function probeAgyVersion(executable, env, run = execFileSync) {
 function getAntigravityRuntimeIdentity(options = {}) {
   const env = resolveAgyEnvironment(options.env || process.env);
   const resolved = resolveAntigravityExecutable({ registryExecutable: options.registryExecutable, env });
-  const version = probeAgyVersion(resolved.executable, env);
   const fingerprint = `sha256:${createHash("sha256").update(fs.readFileSync(resolved.executable)).digest("hex")}`;
+  const version = probeAgyVersion(resolved.executable, env, execFileSync, fingerprint);
   return { executable: resolved.executable, executableSource: resolved.source, version, runtimeVersion: version, runtimeFingerprint: fingerprint, platform: process.platform, commandTool: "none", adapter: "AntigravityProcessAdapter", transport: "direct-process" };
 }
 

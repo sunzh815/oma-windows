@@ -22,6 +22,17 @@ test('AGY 1.6.4 has separately checked text and scoped ACP bindings',()=>{
  assert.equal(adapter.healthCheck().error.reason,'ACP_CONFIG_NOT_APPROVED_OR_CHANGED');
  assert.throws(()=>a.getAcpRuntimeIdentity({profile:profile.profile,executable:__filename}),/Pinned ACP executable changed/);
 });
+test('direct AGY version lookup uses only an exact release fingerprint',()=>{
+ const {probeAgyVersion}=require('../src/antigravity-process-adapter');
+ const pin=require(d+'acp-client');
+ let calls=0;
+ const query=()=>{calls++;return 'other';};
+ assert.equal(probeAgyVersion('agy',{},query,'sha256:'+pin.FINGERPRINT),pin.VERSION);
+ assert.equal(calls,0);
+ assert.equal(probeAgyVersion('agy',{},query,'sha256:'+pin.FINGERPRINT.slice(0,-1)+'0'),'other');
+ assert.equal(probeAgyVersion('agy',{},query,'sha256:'+pin.FINGERPRINT.slice(0,10)),'other');
+ assert.equal(calls,2);
+});
 test('AGY retries only a stalled version query, once, without a prompt',()=>{
  const {probeAgyVersion}=require('../src/antigravity-process-adapter');
  const timeout=Object.assign(new Error('slow'),{code:'ETIMEDOUT'});
